@@ -1,0 +1,21 @@
+<script>
+/* 넓은 수식 줄이기 — 인쇄본에서 가로 스크롤 막대 대신 글자를 줄여 한 줄에 넣는다 (2026-12-14 사용자 요청).
+   줄인 배율은 data-scale에 남긴다 (build.py --scales 가 읽어 두 줄로 나눌 후보를 찾는다). */
+function fitMath() {
+  document.querySelectorAll(".katex-display").forEach(function (d) {
+    d.style.overflow = "visible";
+    var k = d.querySelector(".katex"); if (!k) return;
+    k.style.fontSize = "";
+    var w = d.clientWidth, s = k.scrollWidth;
+    if (s > w) { var r = (Math.floor(100 * w / s) - 1) / 100; k.style.fontSize = r + "em"; d.setAttribute("data-scale", r); }
+  });
+}
+/* 쪽의 절반이 넘는 큰 표는 통째로 다음 쪽에 넘기면 앞 쪽이 크게 빈다 — 행 단위로 나누게 한다(머리줄은 되풀이) */
+function splitBigTables() {
+  var page = 250 * 96 / 25.4;   /* A4 본문 높이 약 250mm, px */
+  document.querySelectorAll("table").forEach(function (t) {
+    if (t.offsetHeight > page * 0.5) { t.style.breakInside = "auto"; t.style.pageBreakInside = "auto"; }
+  });
+}
+window.addEventListener("load", function () { fitMath(); splitBigTables(); setTimeout(function () { fitMath(); splitBigTables(); }, 300); });
+</script>

@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-from lnb import check_note, cli, fetch, setup_env, transcribe, vtt_text  # noqa: E402
+from lnb import check_note, cli, fetch, pdf, setup_env, transcribe, vtt_text  # noqa: E402
 import hashlib  # noqa: E402
 import pathlib  # noqa: E402
 
@@ -628,3 +628,68 @@ class Transcribe(unittest.TestCase):
         code, out = self.run_tr(self.lec, "-o", self.out)
         self.assertEqual(code, 0, out)
         self.assertIn("일찍 끝난다", out)
+
+
+class Pdf(unittest.TestCase):
+    """lnb pdf 의 글자 변환 — Chrome 없이 도는 부분만. 쪽 단위 비교는 scripts/pdf-regress.sh."""
+
+    def test_stamps_become_side_note_range(self):
+        t = pdf.side_notes("가는 말이다 `[1강 06:58]`. 이어진 말 `[1강 07:30]`.\n\n| 표 `[1강 01:00]` |\n")
+        self.assertIn('<span class="side">1강 06:58–07:30</span>가는 말이다.', t)
+        self.assertIn("| 표 `[1강 01:00]` |", t)  # 표 행은 그대로
+
+    def test_side_notes_leave_code_blocks(self):
+        code = "```\nx = 1  # `[외부 추론]`\n\ny = 2  # `[1강 01:00]`\n```\n"
+        t = pdf.side_notes("말 `[1강 00:10]`.\n\n" + code)
+        self.assertIn(code, t)
+        self.assertIn('<span class="side">1강 00:10</span>말.', t)
+
+    def test_code_fences_kept_by_both_passes(self):
+        fences = ["~~~\na `[외부 추론]`\n\nb `[1강 01:00]`\n~~~",
+                  "  ```python\n  a `[외부 추론]`\n\n  b `[1강 01:00]`\n  ```",
+                  "````\n```\na `[외부 추론]`\n\nb `[1강 01:00]`\n```\n````"]
+        for code in fences:
+            doc = "말 `[1강 00:10]` `[외부 추론]`.\n\n" + code + "\n\n끝 `[외부 추론]`.\n"
+            self.assertEqual("".join(x for _, x in pdf.split_code(doc)), doc)
+            t = pdf.pdf_polish(pdf.side_notes(doc), False)
+            self.assertIn(code, t, code)
+            self.assertIn('<span class="side">1강 00:10</span>말<sup class="ext">†</sup>.', t)
+            self.assertIn('끝<sup class="ext">†</sup>.', t)
+
+    def test_unclosed_fence_runs_to_end(self):
+        doc = "말.\n\n```\nx `[외부 추론]`\n"
+        self.assertEqual(pdf.split_code(doc), [(False, "말.\n\n"), (True, "```\nx `[외부 추론]`\n")])
+
+    def test_external_inference_dagger_outside_code(self):
+        t = pdf.pdf_polish("말 `[외부 추론]`\n\n```\nx = 1  # [외부 추론]\n```\n", False)
+        self.assertIn('말<sup class="ext">†</sup>', t)
+        self.assertIn("# [외부 추론]", t)
+
+    def test_answer_box_and_dfrac(self):
+        t = pdf.pdf_polish("값은 $\\dfrac{1}{2}$.\n\n**답** 1/2\n", False)
+        self.assertIn("$\\frac{1}{2}$", t)
+        self.assertIn("::: {.answer}\n**답** 1/2", t)
+
+    def test_workbook_moves_hints_and_solution_back(self):
+        md = ("## 묶음\n\n### 1. → §1.3\n\n문제.\n\n"
+              "<details open><summary>힌트 1</summary>보라.</details>\n"
+              "<details open><summary>힌트 2</summary>세라.</details>\n"
+              "<details open><summary>풀이</summary>답이다.</details>\n")
+        t = pdf.add_lines(md, {"h1-1": 5, "s-1": 9})
+        self.assertIn("{#p-1}", t)
+        self.assertIn("[힌트 5쪽 ▷](#h1-1)", t)
+        self.assertLess(t.index("## 힌트 1단계"), t.index("## 힌트 2단계"))
+        self.assertLess(t.index("## 힌트 2단계"), t.index("## 풀이"))
+        self.assertNotIn("<details", t)
+
+    def test_book_json_found_upward(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            (root / "ch01").mkdir()
+            (root / "book.json").write_text('{"kicker": "책 · {chapter}장"}')
+            self.assertEqual(pdf.find_book(root / "ch01" / "1.1-core.md")["kicker"], "책 · {chapter}장")
+            self.assertEqual(pdf.find_book(pathlib.Path("/nonexistent/x.md")), {})
+
+    def test_assets_shipped(self):
+        for name in ("style.css", "note.css", "book.css", "workbook.css", "fit-math.html"):
+            self.assertTrue((pdf.ASSETS / name).is_file(), name)

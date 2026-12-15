@@ -1,0 +1,26 @@
+/* 연습문제 학습지: 방주 칸이 없으므로 좌우 대칭 — 본문 폭 154mm (한 줄이 너무 길지 않게, 2026-12-14 Gemini 검토) */
+@page { size: A4; margin: 20mm 28mm 22mm 28mm; }
+body { padding-right: 0; }
+/* 문제 지문은 쪽을 넘기지 않는다 */
+.prob { break-inside: avoid; page-break-inside: avoid; }
+h3 { break-after: avoid; }
+h3 { font-size: 1.05rem; color: #1f2430; }
+/* 쓰는 줄: 그라디언트 대신 선 하나씩 — 인쇄에서 줄이 빠지지 않게. 소문항이 있으면 (a)(b) 칸을 나눈다 */
+.lines { margin: 2mm 0 7mm; background: none !important; height: auto !important; }
+.lines i { display: block; height: 9.5mm; border-bottom: .6pt solid #c3cbd8; }
+.lines .part { display: block; font-size: .78rem; font-weight: 700; color: #55607a; margin: 2mm 0 -6mm; }
+.jump { margin: -1mm 0 1.5mm; }
+/* 풀이: 출처 줄은 작게, 답은 상자로 */
+.src { font-size: .78rem; color: #6a7386; margin: 0 0 1.5mm; }
+.answer { background: #f2f5f9; border-left: 2pt solid #1F4E8C; padding: 2mm 3mm; margin: 2mm 0 4mm; }
+.answer p { margin: 0 0 .3em; } .answer p:last-child { margin: 0; }
+
+.jump { break-after: avoid; page-break-after: avoid; }
+/* 소문항 칸 머리의 힌트 링크 */
+.lines .part a.jump { font-weight: 400; margin-left: 2mm; font-size: .72rem; }
+.lines .part a.jump { color: #1F4E8C; background: #eef2f8; border-radius: 3mm; padding: .4mm 2.2mm; text-decoration: none; }
+/* 학습지는 좌우 대칭이라 쪽 번호를 가운데에 둔다 */
+@page {
+  @bottom-right { content: none; }
+  @bottom-center { content: counter(page) " / " counter(pages); font-size: 8pt; color: #6a7386; }
+}

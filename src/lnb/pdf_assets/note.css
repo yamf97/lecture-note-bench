@@ -1,0 +1,31 @@
+/* 책 노트용 덧씌우기 — 양쪽 정렬, 자간·글자 폭 통일 */
+body { font-family: "Apple SD Gothic Neo", sans-serif; font-stretch: normal; letter-spacing: -0.005em;
+       line-height: 1.75; word-break: normal; overflow-wrap: break-word; }
+p, li, blockquote p { text-align: justify; text-justify: inter-character; hyphens: none; }
+td, th, figcaption, .cover * { text-align: left; }
+h1, h2, h3, .cover h1.ttl { letter-spacing: -0.01em; }
+/* 강의 시각·태그: 고정폭 코드 상자 대신 본문 글꼴 작은 회색 — 줄 간격·자간이 흐트러지지 않게 */
+code { font-family: inherit; font-size: .82em; color: #6b7385; background: none; padding: 0; letter-spacing: 0; }
+.katex { font-size: 1.0em; }
+figure { margin: 4mm 0; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; }
+figcaption { text-align: center !important; font-size: .82rem; color: #5b6475; margin-top: 1.5mm; }
+/* 쪽 나눔: 큰 절은 새 쪽에서 시작, 덩어리는 쪼개지 않는다 */
+h2, h3 { break-after: avoid; page-break-after: avoid; }
+li, figure, tr, .katex-display { break-inside: avoid; page-break-inside: avoid; }
+/* 2026-12-14 사용자 피드백 「빈 공간이 남는 건 아닌 것 같다」: 큰 표·인용 상자는 통째로 넘기지 않고 행·문단 단위로 나눈다.
+   표는 촘촘하게 — 한 쪽에 들어가도록 */
+blockquote, ul, ol { break-inside: auto; page-break-inside: auto; }
+table { break-inside: avoid; }  /* 표는 한 덩어리 — 열 너비를 내용에 맞춰(--columns) 짧게 만든다 */
+thead { display: table-header-group; }
+table { font-size: .84rem; line-height: 1.5; margin: 2.5mm 0 3mm; }
+th, td { padding: 1.1mm 1.8mm; }
+p { orphans: 3; widows: 3; }
+/* 연습문제(--workbook): 손으로 쓸 빈 줄 */
+.lines { background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(9mm - 0.3mm), #c9cfda calc(9mm - 0.3mm), #c9cfda 9mm);
+         margin: 2mm 0 7mm; }  /* 줄은 쪽을 넘어가도 된다 — 빈 쪽을 줄인다 */
+.jump { text-align: right !important; font-size: .78rem; margin: 1mm 0 0; }
+.jump a { color: #1F4E8C; text-decoration: none; background: #eef2f8; border-radius: 3mm; padding: .4mm 2.2mm; }
+
+/* 넓은 수식: 스크롤 막대 없이 — 크기는 fit-math.html이 줄인다 */
+.katex-display { overflow: visible !important; }
