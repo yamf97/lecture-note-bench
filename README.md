@@ -16,7 +16,7 @@
 이 저장소에는 세 가지가 있습니다.
 
 - **명령줄 도구 `lnb`**: 강의 자막·영상을 받고, 읽기 좋은 본문과 판서 장면을 만들고, 다 쓴 노트를 원문과 대조합니다. AI 없이도 씁니다
-- **Claude Code 스킬** (`skills/lecture-note/`): Claude Code가 위 도구를 순서대로 부르며 노트를 만들게 하는 안내서
+- **Claude Code 스킬** (`skills/`): Claude Code가 위 도구를 순서대로 부르며 노트를 만들게 하는 안내서. 강의 영상 노트(`lecture-note`), 교재 해설형 노트·연습문제 학습지·PDF(`book-note`), 다른 계열 모델 검토(`ask-other-models`). 플러그인으로 한 번에 설치합니다
 - **실험**: 공개 모델 다섯 개에게 같은 지시로 노트를 쓰게 하고, 모델 이름을 가린 채 비교한 기록
 
 선형대수·계량경제학을 다시 공부하면서 실제로 쓰는 방법을 정리했습니다. 노트 작성 규칙은 [METHOD.md](METHOD.md)에 있습니다.
@@ -40,6 +40,7 @@ lnb setup       # 음성인식 모델(약 574MB)을 받을지 묻고, 받은 파
 - 명령은 `lnb`, 패키지 이름은 `lecture-note-bench`입니다. Python 3.9 이상이 필요합니다
 - **macOS에서만 만들고 시험했습니다.** 리눅스·윈도우에서는 아직 확인하지 않았습니다
 - 바깥 프로그램(ffmpeg·whisper-cli·pdftotext)은 따로 설치합니다. macOS: `brew install ffmpeg whisper-cpp poppler`
+- `lnb pdf`를 쓰려면 pandoc과 Chrome도 필요합니다. macOS: `brew install pandoc` + Google Chrome
 - 특정 버전 설치: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.5.0`
 
 ### 받아쓰기에 쓰는 프로그램 — Whisper
@@ -91,10 +92,11 @@ lnb check 노트.md
 | `lnb frames` | 영상에서 판서·슬라이드 장면을 뽑습니다. 칠판을 지우기 직전처럼 화면이 크게 바뀌기 직전을 고릅니다 |
 | `lnb pages` | 교재·강의록을 쪽 번호가 표시된 글로 만듭니다. 교재 인용 검사에 씁니다 |
 | `lnb check` | 다 쓴 노트를 검사합니다. 인용이 자막·교재에 글자 그대로 있는지, 적은 시각·쪽이 맞는지, 계산이 맞는지 |
+| `lnb pdf` | `book-note` 꼴로 쓴 교재 노트를 인쇄용 PDF로 만듭니다. `--workbook`은 연습문제 학습지(문제마다 손으로 쓸 줄, 힌트·풀이는 뒤쪽 모음). pandoc과 Chrome이 필요합니다 |
 | `lnb setup` | 받아쓰기 준비. 음성인식 모델을 받고 원본과 같은지 확인합니다 |
 | `lnb doctor` | 필요한 바깥 프로그램과 모델이 있는지 점검합니다 |
 
-명령마다 자세한 옵션은 `lnb <명령> --help`. 설치하지 않고 저장소에서 `python3 tools/<파일>.py`로 불러도 같게 실행됩니다. 파일 이름: `fetch.py` · `transcribe.py` · `vtt_text.py`(`text`) · `frames.py` · `pages.py` · `check_note.py`(`check`). `setup`·`doctor`는 설치한 `lnb`로만 됩니다.
+명령마다 자세한 옵션은 `lnb <명령> --help`. 설치하지 않고 저장소에서 `python3 tools/<파일>.py`로 불러도 같게 실행됩니다. 파일 이름: `fetch.py` · `transcribe.py` · `vtt_text.py`(`text`) · `frames.py` · `pages.py` · `check_note.py`(`check`) · `pdf.py`(`pdf`). `setup`·`doctor`는 설치한 `lnb`로만 됩니다.
 
 ## 노트 쓰기
 
@@ -182,15 +184,23 @@ lnb transcribe ~/강의 -o ~/강의자막 -l ko
 
 ## Claude Code 스킬로 쓰기
 
-`skills/lecture-note/`는 Claude Code가 위 도구를 순서대로 부르게 하는 스킬입니다. 「이 강의 노트 만들어 줘」처럼 말하면 받기 → 읽기 → 판서 장면 → 노트 → 검사로 진행하고, 사람이 확인할 곳(판서 옮김 등)은 따로 모아 보여 줍니다.
+스킬 셋을 Claude Code 플러그인으로 설치합니다(Claude Code 2.1.337 이상). 명령줄 도구 `lnb`는 따로 설치합니다.
 
 ```bash
 pipx install git+https://github.com/yamf97/lecture-note-bench    # 도구 (lnb)
-git clone https://github.com/yamf97/lecture-note-bench.git           # 스킬 파일
-ln -s "$PWD/lecture-note-bench/skills/lecture-note" ~/.claude/skills/lecture-note
 ```
 
-링크 대신 폴더를 복사했다면, `SKILL.md` 안의 `T=` 줄을 저장소를 받은 경로의 `tools`로 바꾸세요(`lnb`를 설치하지 않았을 때 쓰는 경로입니다).
+```
+/plugin install yamf97/lecture-note-bench                        # Claude Code 안에서 — 스킬 셋
+```
+
+| 스킬 | 이렇게 말하면 | 하는 일 |
+|---|---|---|
+| `lecture-note` | 「이 강의 노트 만들어 줘」 | 받기 → 읽기 → 판서 장면 → 노트 → 검사. 사람이 확인할 곳(판서 옮김 등)은 따로 모아 보여 줍니다 |
+| `book-note` | 「이 책 3장 2절 노트 써 줘」 | 교재 절마다 해설형 노트(번역 인용·강의 말·내 말로 설명하기), 연습문제 학습지(1–3단계 힌트·풀이), 검사·검토 뒤 `lnb pdf`로 인쇄본 |
+| `ask-other-models` | 「다른 모델한테도 물어봐」 | Codex·Antigravity CLI에 읽기 전용으로 묻고 답을 원문 그대로 보입니다. 노트 검토 단계에서도 씁니다 |
+
+플러그인 대신 스킬 하나만 쓰려면 저장소를 받아 링크합니다: `ln -s "$PWD/lecture-note-bench/skills/lecture-note" ~/.claude/skills/lecture-note`. 링크 대신 폴더를 복사했다면, `SKILL.md` 안의 `T=` 줄을 저장소를 받은 경로의 `tools`로 바꾸세요(`lnb`를 설치하지 않았을 때 쓰는 경로입니다).
 
 ## 실험: 모델 다섯 개 비교
 
@@ -252,7 +262,7 @@ python3 tools/run_gateway.py --base-url https://openrouter.ai/api/v1 \
 Tools for making study notes from lecture videos **so that everything quoted in a note can be checked against the lecture or textbook**. Each quote carries its video time or textbook page, and the tool checks that the quote matches the source word for word.
 
 - **`lnb` command-line tool**: downloads captions and video, makes readable text and board frames, and checks finished notes against the sources. Works without any AI.
-- **Claude Code skill** (`skills/lecture-note/`): has Claude Code run the tools in order to make a note.
+- **Claude Code skills** (`skills/`, installed together as a plugin): lecture notes from video (`lecture-note`), textbook notes, exercise workbooks and PDFs (`book-note`), and read-only review by models from other companies (`ask-other-models`).
 - **Experiment**: five open models wrote a note from the same instructions, and the results were compared with the model names hidden.
 
 **Korean only:** messages, the note format (fold titles, guide phrases, markers like `[외부 추론]`) and the PDF layout assume notes written in Korean. Lectures and textbooks can be in any language. Note-writing rules are in [METHOD.md](METHOD.md) (Korean). The code was written with Claude Code; I decided what to build, the verification rules, and the experiment design and judging. Changes are reviewed by a model from another company (Codex) and by automated tests before they go in. AI-written commits are marked `[AI:<model>]`.
@@ -268,6 +278,8 @@ lnb setup    # only for transcription: downloads the speech model (about 574 MB)
 
 - Requires Python 3.9+. **Built and tested on macOS only.**
 - External programs are installed separately. macOS: `brew install ffmpeg whisper-cpp poppler`
+- `lnb pdf` also needs pandoc and Chrome: `brew install pandoc`, plus Google Chrome
+- Claude Code skills as a plugin (Claude Code 2.1.337+): run `/plugin install yamf97/lecture-note-bench` inside Claude Code
 - To pin a version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.5.0`
 - **About Whisper (transcription):** Whisper is OpenAI's speech-recognition model, released with its code under MIT. lnb runs it through [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (ggml-org, MIT), a C/C++ reimplementation installed with `brew install whisper-cpp` that needs no Python environment; `whisper-cli` is its command. It is used to make timestamped transcripts for recordings that have no captions, so quotes in a note can be checked. It runs on this computer only; nothing is uploaded. `lnb setup` downloads `ggml-large-v3-turbo-q5_0.bin` (about 574 MB), a size-reduced build of large-v3-turbo, and the Silero VAD model (about 0.9 MB). VAD is on by default: only speech is transcribed, which stops whisper from inventing text ("ah ah ah …") in quiet stretches. Turn it off with `--no-vad`.
 
@@ -293,10 +305,11 @@ lnb check note.md                                                            # c
 | `lnb frames` | Picks board and slide frames just before each large change, such as a full board before erasing. |
 | `lnb pages` | Turns a textbook or handout into text marked with page numbers, for quote checking. |
 | `lnb check` | Checks a finished note: quotes match the captions or textbook word for word, times and pages are right, and calculations hold. |
+| `lnb pdf` | Prints a textbook note written in the `book-note` format to PDF; `--workbook` makes an exercise workbook (lines to write on, hints and solutions collected at the back). Needs pandoc and Chrome. |
 | `lnb setup` | Prepares transcription: downloads the speech model and verifies it. |
 | `lnb doctor` | Checks for the external programs and the model. |
 
-Each command has `lnb <command> --help`. Without installing, run `python3 tools/<file>.py` from the repository: `fetch.py`, `transcribe.py`, `vtt_text.py` (`text`), `frames.py`, `pages.py`, `check_note.py` (`check`). `setup` and `doctor` need the installed `lnb`.
+Each command has `lnb <command> --help`. Without installing, run `python3 tools/<file>.py` from the repository: `fetch.py`, `transcribe.py`, `vtt_text.py` (`text`), `frames.py`, `pages.py`, `check_note.py` (`check`), `pdf.py` (`pdf`). `setup` and `doctor` need the installed `lnb`.
 
 ### Writing a note
 
