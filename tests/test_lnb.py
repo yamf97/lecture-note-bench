@@ -83,6 +83,57 @@ class Timestamps(unittest.TestCase):
             os.unlink(f.name)
 
 
+class ShortStamps(unittest.TestCase):
+    """book-note 의 짧은 시각 `[N강 mm:ss]` — book.json 의 강좌로 자막과 대조한다."""
+
+    def run_check(self, body, book=None):
+        d = tempfile.mkdtemp()
+        try:
+            lec = os.path.join(d, "lec")
+            os.makedirs(lec)
+            with open(os.path.join(lec, "index.tsv"), "w") as f:
+                f.write("no\ttitle\tcaption\n09\tnine\t09.vtt\n")
+            with open(os.path.join(lec, "09.vtt"), "w") as f:
+                f.write("WEBVTT\n\n00:01:05.000 --> 00:01:09.000\nhello\n\n00:01:09.500 --> 00:01:12.000\nworld\n")
+            with open(os.path.join(d, "check_note.json"), "w") as f:
+                json.dump({"lectures": {"C": "lec"}}, f)
+            os.makedirs(os.path.join(d, "ch01"))
+            if book is not None:
+                with open(os.path.join(d, "book.json"), "w") as f:
+                    json.dump(book, f)
+            note = os.path.join(d, "ch01", "n.md")
+            with open(note, "w") as f:
+                f.write(body)
+            return quiet(check_note.main, [note])
+        finally:
+            shutil.rmtree(d)
+
+    def test_matching_cue_start_passes(self):
+        code, out = self.run_check("말 `[9강 01:05]`. 또 `[9강 01:09]`.\n", {"lecture": {"course": "C"}})
+        self.assertEqual(code, 0, out)
+        self.assertIn("좌표 2", out)
+        self.assertNotIn("FAIL", out)
+
+    def test_time_without_cue_fails(self):
+        code, out = self.run_check("말 `[9강 01:07]`.\n", {"lecture": {"course": "C"}})
+        self.assertEqual(code, 1)
+        self.assertIn("[9강 01:07] 01:07에 시작하는 큐가 없다", out)
+
+    def test_unknown_course_fails_closed(self):
+        code, out = self.run_check("말 `[9강 01:05]`.\n", {"kicker": "x"})
+        self.assertEqual(code, 1)
+        self.assertIn("강좌를 모른다", out)
+
+    def test_missing_lecture_number_fails(self):
+        code, out = self.run_check("말 `[3강 01:05]`.\n", {"lecture": {"course": "C"}})
+        self.assertEqual(code, 1)
+        self.assertIn("03번이 없다", out)
+
+    def test_code_fence_and_no_stamps_untouched(self):
+        code, out = self.run_check("```\n`[9강 01:07]`\n```\n본문.\n")
+        self.assertEqual(code, 0, out)
+
+
 class Gateway(unittest.TestCase):
     def test_unknown_host_sends_no_key(self):
         import run_gateway

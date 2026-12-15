@@ -14,6 +14,9 @@
        - 적힌 시각이 그 말이 **시작되는 큐**의 시작 시각과 같은가
   2. 좌표만 있는 것  `[Vision NN mm:ss]`
        - 그 시각에 시작하는 큐가 있는가
+     짧은 시각  `[9강 mm:ss]`  (book-note 노트의 방주 — 본문은 번역이라 글은 대조하지 않는다)
+       - 그 강에 그 시각에 시작하는 큐가 있는가. 강좌 키는 노트 위 폴더의 book.json
+         "lecture": {"course": "18.06"} 에서 읽는다(--course 가 있으면 그것). 모르면 실패
   3. 검산식  <!-- 검산: 식 == 식 -->
        - 분수(Fraction)로 계산해 성립하는가. 행렬은 M([[1,2],[3,4]]), 분수는 F(1,2)
          쓸 수 있는 것: + - * (행렬곱·스칼라배), .T (전치), ==
@@ -81,6 +84,7 @@ import subprocess
 import sys
 from fractions import Fraction
 
+from .pdf import find_book
 from .vtt_text import parse, mmss
 
 # 자막 폴더 위치. 기본은 이 저장소의 lectures/ — 환경변수 LECTURES_DIR 로 바꿀 수 있다.
@@ -98,6 +102,7 @@ QUOTE = re.compile(r"\"(?P<q>[^\"\n]+)\"[ \t]*`" + COORD + r"`")
 PRE = re.compile(r"`" + COORD + r"`[ \t]*\"(?P<q>[^\"\n]+)\"")
 FENCE = re.compile(r"^(`{3,})[^\n]*\n.*?^\1[ \t]*$", re.S | re.M)
 BARE = re.compile(r"`" + COORD + r"`")
+SHORT = re.compile(r"`\[(?P<no>\d+)강 (?P<t>\d{2,3}:\d{2})\]`")
 CHECK = re.compile(r"<!--\s*검산:\s*(?P<expr>.+?)\s*-->", re.S)
 
 
@@ -335,6 +340,22 @@ def check_file(path):
             err = str(e)
         if err:
             fails.append((line_of(text, m.start()), f"[{m['key']} {m['no']} {m['t']}] {err}"))
+    shorts = list(SHORT.finditer(text))
+    if shorts:
+        import pathlib
+        course = ARGS.course or ((find_book(pathlib.Path(path)).get("lecture") or {}).get("course"))
+        if not course:
+            fails.append((line_of(text, shorts[0].start()),
+                          f"짧은 시각 {len(shorts)}개 — 강좌를 모른다: book.json 에 \"lecture\": {{\"course\": \"<강좌 키>\"}} 또는 --course"))
+        else:
+            for m in shorts:
+                n["좌표"] += 1
+                try:
+                    err = check_bare(course, f"{int(m['no']):02d}", m["t"], block)
+                except (KeyError, OSError) as e:
+                    err = str(e)
+                if err:
+                    fails.append((line_of(text, m.start()), f"[{m['no']}강 {m['t']}] {err}"))
     for m in CHECK.finditer(text):
         n["검산"] += 1
         err = check_expr(norm(m["expr"]))
