@@ -8,6 +8,7 @@ import os
 import shutil
 import sys
 
+from .pdf import find_chrome
 from .transcribe import cli_has_vad, find_model, find_vad
 
 
@@ -17,7 +18,9 @@ PROGRAMS = [
     ("ffprobe", "bin", "frames · transcribe", "brew install ffmpeg (같이 깔린다)", "ffmpeg 과 같이 깔린다"),
     ("whisper-cli", "bin", "transcribe · fetch --transcribe-missing", "brew install whisper-cpp",
      "https://github.com/ggml-org/whisper.cpp"),
-    ("pdftotext", "bin", "check (PDF 자료 인용 대조)", "brew install poppler", "poppler-utils 패키지"),
+    ("pdftotext", "bin", "check (PDF 자료 인용 대조) · pdf", "brew install poppler", "poppler-utils 패키지"),
+    ("pdfinfo", "bin", "pdf (표 나눔·학습지 쪽 번호)", "brew install poppler (같이 깔린다)", "poppler-utils 패키지"),
+    ("pandoc", "bin", "pdf", "brew install pandoc", "https://pandoc.org/installing.html"),
     ("yt-dlp", "yt_dlp", "fetch", "pipx 로 lnb 를 깔면 같이 깔린다", "pip install yt-dlp"),
     ("youtube_transcript_api", "youtube_transcript_api", "fetch (via transcript-api)",
      "pipx 로 lnb 를 깔면 같이 깔린다", "pip install youtube-transcript-api"),
@@ -44,6 +47,13 @@ def main(argv=None, prog=None):
         else:
             missing += 1
             print(f"없음  {name:<23} → {used} 가 안 된다\n      macOS: {mac} · 그 밖: {other}")
+    chrome = find_chrome()
+    if chrome:
+        print(f"OK    {'Chrome':<23} {chrome}")
+    else:
+        missing += 1
+        print(f"없음  {'Chrome':<23} → pdf 가 안 된다\n"
+              f"      macOS: https://www.google.com/chrome/ · 그 밖: chromium 패키지 (PATH 의 chrome·chromium 을 찾는다)")
     model = find_model(None)
     if model and os.path.exists(model):
         print(f"OK    {'whisper 모델':<21} {model}")

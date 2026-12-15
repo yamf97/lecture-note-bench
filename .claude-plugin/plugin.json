@@ -1,0 +1,8 @@
+{
+  "name": "lecture-note-bench",
+  "description": "강의·교재로 근거를 지키는 한국어 학습 노트를 만드는 스킬 묶음 — lecture-note(강의 영상), book-note(교재 해설형 노트·학습지·PDF), ask-other-models(다른 계열 모델 검토). 명령줄 도구 lnb 는 pipx 로 따로 설치한다.",
+  "author": {"name": "yamf97"},
+  "homepage": "https://github.com/yamf97/lecture-note-bench",
+  "repository": "https://github.com/yamf97/lecture-note-bench",
+  "license": "MIT"
+}

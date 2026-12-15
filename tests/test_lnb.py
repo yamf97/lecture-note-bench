@@ -346,7 +346,7 @@ class Cli(unittest.TestCase):
     def test_help_lists_all_commands(self):
         code, out = quiet(cli.main, ["--help"])
         self.assertEqual(code, 0)
-        for name in ("fetch", "transcribe", "text", "frames", "check", "setup", "doctor"):
+        for name in ("fetch", "transcribe", "text", "frames", "check", "pdf", "setup", "doctor"):
             self.assertIn(f"  {name} ", out)
 
     def test_usage_errors(self):
@@ -737,6 +737,22 @@ class Pdf(unittest.TestCase):
         self.assertIn("## 힌트 2단계", t)
         self.assertIn("## 풀이", t)
         self.assertIn("영어 원문은 마크다운 판에 있다.", t)
+
+    def test_doctor_reports_pdf_programs(self):
+        from lnb import doctor
+        from unittest import mock
+        with mock.patch.object(doctor, "find_chrome", return_value=None):
+            code, out = quiet(doctor.main, [])
+        self.assertEqual(code, 1)
+        self.assertIn("없음  Chrome", out)
+        for name in ("pandoc", "pdfinfo"):
+            self.assertIn(name, out)
+
+    def test_plugin_manifest(self):
+        m = json.loads(pathlib.Path(ROOT, ".claude-plugin", "plugin.json").read_text())
+        self.assertEqual(m["name"], "lecture-note-bench")
+        for skill in ("lecture-note", "book-note", "ask-other-models"):
+            self.assertTrue(pathlib.Path(ROOT, "skills", skill, "SKILL.md").is_file(), skill)
 
     def test_book_json_found_upward(self):
         with tempfile.TemporaryDirectory() as d:
