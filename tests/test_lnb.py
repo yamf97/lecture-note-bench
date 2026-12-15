@@ -681,6 +681,21 @@ class Pdf(unittest.TestCase):
         self.assertIn('말<sup class="ext">†</sup>', t)
         self.assertIn('<sup class="ext">†</sup>(근거)', t)
 
+    def test_external_inference_at_end_of_bracket(self):
+        t = pdf.pdf_polish("때문이다 [보충: 둘 다 두 가지씩 — 외부 추론]. 또 `[주: 가정, 외부 추론]`\n", False)
+        self.assertIn('때문이다 <sup class="ext">†</sup>(보충: 둘 다 두 가지씩).', t)
+        self.assertIn('또 <sup class="ext">†</sup>(주: 가정)', t)
+        self.assertNotIn("외부 추론", t)
+
+    def test_external_inference_leaves_links_and_math(self):
+        src = ("[설명 — 외부 추론](https://example.com) [외부 추론](x.md) [설명 — 외부 추론][r] [외부 추론][] "
+               "$[x, 외부 추론]$ $$[y — 외부 추론]$$ 말 [외부 추론]\n")
+        t = pdf.pdf_polish(src, False)
+        for keep in ("[설명 — 외부 추론](https://example.com)", "[외부 추론](x.md)", "[설명 — 외부 추론][r]", "[외부 추론][]",
+                     "$[x, 외부 추론]$", "$$[y — 외부 추론]$$"):
+            self.assertIn(keep, t)
+        self.assertTrue(t.rstrip().endswith('말<sup class="ext">†</sup>'))
+
     def test_answer_box_and_dfrac(self):
         t = pdf.pdf_polish("값은 $\\dfrac{1}{2}$.\n\n**답** 1/2\n", False)
         self.assertIn("$\\frac{1}{2}$", t)

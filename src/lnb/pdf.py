@@ -145,6 +145,9 @@ def unmask_code(t, restore):
 
 # ---------------------------------------------------------------- 인쇄본 다듬기
 
+MATH = re.compile(r"(\$\$.*?\$\$|(?<!\$)\$(?!\$)[^$\n]+?\$)", re.S)   # 수식 조각 (split 하면 홀수 자리)
+
+
 def pdf_polish(t, workbook, side=True):
     """인쇄본 다듬기 (2026-12-14 GPT·Gemini 디자인 검토 반영).
     - 문장 안 수식의 \\dfrac → \\frac: 큰 분수가 그 줄만 높여 행간·자간이 무너진다
@@ -170,11 +173,14 @@ def pdf_polish(t, workbook, side=True):
     t = re.sub(r"(?m)^(\*\*답\*\*[^\n]*(?:\n(?!\n|</details>)[^\n]*)*)",
                lambda m: "::: {.answer}\n" + m.group(1) + "\n:::", t)
     if side:
-        # 남은 [외부 추론] 꼴도 †로 — 백틱 없는 것, 「[외부 추론 — 근거]」처럼 덧붙인 것. 코드 블록은 건드리지 않는다
+        # 남은 [외부 추론] 꼴도 †로 — 백틱 없는 것, 「[외부 추론 — 근거]」처럼 덧붙인 것,
+        # 「[보충: … — 외부 추론]」처럼 대괄호 끝에 붙은 것 (대괄호 끝이 「외부 추론」이면 전부 †).
+        # 링크 [글](주소)·참조형 [글][ref] 와 수식 $…$ 안은 건드리지 않는다. 코드 블록은 mask_code 가 가린다
         def dag(seg):
-            seg = re.sub(r"`?\[외부 추론(?: — |, )([^\]]+)\]`?", r'<sup class="ext">†</sup>(\1)', seg)
-            return re.sub(r"\s?`?\[외부 추론\]`?", '<sup class="ext">†</sup>', seg)
-        t = dag(t)
+            seg = re.sub(r"`?\[외부 추론(?: — |, )([^\]]+)\](?![(\[])`?", r'<sup class="ext">†</sup>(\1)', seg)
+            seg = re.sub(r"`?\[([^\[\]`]+?)(?: — |, )외부 추론\](?![(\[])`?", r'<sup class="ext">†</sup>(\1)', seg)
+            return re.sub(r"\s?`?\[외부 추론\](?![(\[])`?", '<sup class="ext">†</sup>', seg)
+        t = "".join(x if i % 2 else dag(x) for i, x in enumerate(MATH.split(t)))
     return t
 
 
