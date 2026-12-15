@@ -10,6 +10,11 @@
 | [`book-note`](#book-note--교재-노트) | 「이 책 3장 2절 노트 써 줘」, 「이 장 연습문제 학습지로」 | 교재 절마다 해설형 노트, 연습문제 학습지, 인쇄용 PDF |
 | [`ask-other-models`](#ask-other-models--다른-모델에게-묻기) | 「다른 모델한테도 물어봐」, 「이 노트 다른 모델 검토 받자」 | 다른 회사 모델 둘의 답을 원문 그대로, 노트 검토 판정 |
 
+**책과 강의를 함께 쓸 때** — 두 스킬을 같이 켤 필요는 없습니다. 노트의 뼈대로 하나를 고르면 그 스킬이 다른 쪽 절차를 가져다 씁니다.
+- 책의 절 순서를 따라가면 `book-note` — 「이 책 3.4절 노트 써 줘, 18.06 9강도 같이」. 강의 받기는 `lecture-note`의 단계를 그대로 쓰고, 강의 말은 `[9강 mm:ss]`로 들어갑니다
+- 강의 순서를 따라가면 `lecture-note` — 「18.06 9강 노트 만들어 줘, 교재 3.4절 참고해서」. 교재는 md로 바꿔 인용합니다
+- Claude가 말에서 뼈대를 읽어 고릅니다. 애매하면 「book-note로 써 줘」처럼 이름을 부르세요
+
 ## 설치
 
 ```bash
@@ -104,4 +109,5 @@ These skills have Claude Code run `lnb` in order to make and review study notes.
 
 - **`lecture-note`**: from a lecture URL or video file: captions (or local whisper transcription), readable text, board and slide frames, a note with verbatim quotes and times, then `lnb check`. It reports separately what a person must still check (board transcriptions, unclear readings). [SKILL.md](lecture-note/SKILL.md)
 - **`book-note`**: per textbook section: an explanatory note (translated quotes with the English folded away, lecture remarks with times, a "explain it in your own words" ending), an exercise file (the translated problem shown; the English original, hints in 1–3 levels and the solution folded, to open one at a time after trying) and optionally a code note; then `lnb check`, review by two models, verdicts, and `lnb pdf`. A `book.json` holds the PDF cover line and the lecture course key; the book README keeps a `## 용어` (terms) table. Rules include: expand every worked example, use only tools the book has introduced so far, keep a definition's conditions. [SKILL.md](book-note/SKILL.md)
+- **Book and lecture together**: pick by the note's backbone. Following the book's sections → `book-note` (it reuses `lecture-note`'s download steps); following the lecture → `lecture-note` (the textbook is converted and quoted). Claude picks from your wording; name the skill if it is ambiguous.
 - **`ask-other-models`**: asks the same question, read-only, to two models from other companies (Codex CLI and Antigravity CLI) and shows their answers verbatim, without summary or judgment. Also used to review a finished note; each point is checked against the source or by calculation before it is accepted. Two models agreeing is not evidence. [SKILL.md](ask-other-models/SKILL.md)
