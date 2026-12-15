@@ -6,7 +6,33 @@
 
 **Versioning**: `MAJOR.MINOR.PATCH`. While the major version is 0, a minor bump (0.1 → 0.2) means new features or changed check results, and a patch bump (0.2.0 → 0.2.1) means bug fixes only. Documentation-only changes do not bump the version.
 
-특정 버전 설치 · Install a specific version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.5.0`
+특정 버전 설치 · Install a specific version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.6.0`
+
+## 0.6.0 — 2026-12-15
+
+### 한국어
+
+**추가**
+- **`lnb pdf`**: 교재 노트를 인쇄용 PDF로 만듭니다. 표지, 안내 상자, 강의 시각은 오른쪽 여백 방주, `[외부 추론]`은 †, 「쓰고 나서 확인할 것」은 맨 끝 새 쪽(체크칸·고쳐 쓸 줄)으로 갑니다. 쪽을 넘는 표는 한 번 더 빌드해 「(계속)」으로 나눕니다. 코드 블록 안은 건드리지 않습니다.
+- `lnb pdf --workbook`: 연습문제 학습지. 문제마다 손으로 쓸 줄을 두고, 힌트는 단계별 모음, 풀이는 맨 뒤 모음으로 옮기며 서로 쪽 번호 링크를 겁니다. `--scales`는 너무 넓어 줄어든 수식을 알려 줍니다.
+- 책마다 다른 값(표지 윗줄)은 노트 위 폴더의 `book.json`에서 읽습니다.
+- **Claude Code 플러그인**: `/plugin install yamf97/lecture-note-bench`(Claude Code 2.1.337 이상)로 스킬 셋을 한 번에 설치합니다 — `lecture-note`(강의 영상 노트), 새 `book-note`(교재 해설형 노트·연습문제 학습지·PDF), 새 `ask-other-models`(Codex·Antigravity CLI에 읽기 전용으로 묻기).
+- `lnb doctor`가 `lnb pdf`에 필요한 pandoc·pdfinfo·Chrome도 확인합니다.
+
+**알아 둘 점**
+- `lnb pdf`는 `book-note` 꼴로 쓴 노트만 받습니다(frontmatter `section`·`source`·`date` 필수). 정해진 한국어 문구를 찾아 바꾸므로 한국어 노트 전용입니다.
+
+### English
+
+**Added**
+- **`lnb pdf`**: prints a textbook note to PDF: a cover, a guide box, lecture times as right-margin notes, `[외부 추론]` as †, and the self-check list on a new last page. Tables that cross a page are split with "(계속)" on a second build. Code blocks are left untouched.
+- `lnb pdf --workbook`: an exercise workbook with lines to write on under each problem, hints collected by level and solutions at the back, linked by page number. `--scales` lists display math that had to shrink.
+- Per-book values (the cover kicker) come from a `book.json` above the note.
+- **Claude Code plugin**: `/plugin install yamf97/lecture-note-bench` (Claude Code 2.1.337+) installs three skills: `lecture-note`, the new `book-note` (textbook notes, workbooks and PDFs) and the new `ask-other-models` (read-only questions to the Codex and Antigravity CLIs).
+- `lnb doctor` also checks pandoc, pdfinfo and Chrome for `lnb pdf`.
+
+**Note**
+- `lnb pdf` accepts only notes written in the `book-note` format (frontmatter `section`, `source` and `date` required). It matches fixed Korean phrases, so it is for Korean notes only.
 
 ## 0.5.0 — 2026-11-19
 
