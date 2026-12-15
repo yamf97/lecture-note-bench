@@ -6,7 +6,31 @@
 
 **Versioning**: `MAJOR.MINOR.PATCH`. While the major version is 0, a minor bump (0.1 → 0.2) means new features or changed check results, and a patch bump (0.2.0 → 0.2.1) means bug fixes only. Documentation-only changes do not bump the version.
 
-특정 버전 설치 · Install a specific version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.6.0`
+특정 버전 설치 · Install a specific version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.7.0`
+
+## 0.7.0 — 2026-12-15
+
+### 한국어
+
+**바뀜**
+- `lnb check`가 교재 노트의 짧은 강의 시각 `[9강 mm:ss]`(PDF의 오른쪽 여백 방주)도 자막과 대조합니다. 그 강에 그 시각에 시작하는 자막 줄이 있어야 통과합니다. 강좌는 노트 위 폴더 `book.json`의 `"lecture": {"course": "<강좌 키>"}`나 `--course`로 정합니다. 짧은 시각이 있는데 강좌를 모르면 실패로 알립니다 — 0.6.0까지는 이 시각을 보지 않았으므로, 예전에 통과하던 노트가 실패할 수 있습니다.
+
+**스킬 (`book-note`)**
+- 책의 예제는 기본으로 모두 펼칩니다(무엇을 묻나 → 계산 단계 → 결론 → 왜). 줄일 때는 사유를 적습니다.
+- 그 절까지 책에 나온 도구로만 설명하고 풉니다. 쉽게 풀어 써도 정의의 조건은 빼지 않습니다.
+- 책 README의 `## 용어` 표로 같은 책 노트끼리 용어를 맞춥니다.
+- 다음 절 노트가 아직 없을 때의 머리 링크, 강의 두 편에 걸친 절, 다음 강의에서 바로잡은 내용을 적는 법을 더했습니다.
+
+### English
+
+**Changed**
+- `lnb check` now also checks the short lecture stamps `[9강 mm:ss]` in textbook notes (the right-margin notes in the PDF): a caption cue must start at that time in that lecture. The course comes from `"lecture": {"course": "<key>"}` in a `book.json` above the note, or from `--course`. Short stamps with no known course fail. Up to 0.6.0 these stamps were not checked, so notes that passed before may now fail.
+
+**Skill (`book-note`)**
+- Every worked example in the book is expanded by default (what it asks → steps → result → why); shortening one needs a stated reason.
+- Explain and solve with only the tools the book has introduced so far, and keep the conditions of a definition when rephrasing it.
+- A `## 용어` (terms) table in the book README keeps translations consistent across notes.
+- Added forms for linking a section not yet written, a section spanning two lectures, and corrections made in the next lecture.
 
 ## 0.6.0 — 2026-12-15
 

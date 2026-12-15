@@ -2,11 +2,11 @@
 
 [English](#english)
 
-> **0.6.0 버전이 나왔습니다** (2026-12-15)
+> **0.7.0 버전이 나왔습니다** (2026-12-15)
 >
 > 좋아진 점
-> - **0.6.0**: 교재 노트를 인쇄용 PDF와 연습문제 학습지로 만듭니다(`lnb pdf`). 스킬 셋(강의 노트·교재 노트·다른 모델 검토)을 Claude Code 플러그인으로 한 번에 설치합니다: `/plugin install yamf97/lecture-note-bench`. PDF에는 pandoc과 Chrome이 필요합니다(`lnb doctor`로 확인).
-> - 0.5.0: 받아쓰기가 더 정확해졌습니다. 말소리가 있는 구간만 받아써서(VAD), 조용한 구간에 "아 아 아 …" 같은 엉뚱한 글이 줄고 더 빨리 끝납니다. 기존 사용자는 `lnb setup`을 한 번 더 실행해 VAD 모델(약 0.9MB)을 받으세요.
+> - **0.7.0**: `lnb check`가 교재 노트의 짧은 강의 시각 `[9강 mm:ss]`도 자막과 대조합니다. 강좌는 `book.json`의 `"lecture": {"course": …}`로 알려 주세요 — 모르면 실패로 알립니다. `book-note` 스킬은 책의 예제를 모두 펼쳐 씁니다.
+> - 0.6.0: 교재 노트를 인쇄용 PDF와 연습문제 학습지로 만듭니다(`lnb pdf`). 스킬 셋(강의 노트·교재 노트·다른 모델 검토)을 Claude Code 플러그인으로 한 번에 설치합니다: `/plugin install yamf97/lecture-note-bench`. PDF에는 pandoc과 Chrome이 필요합니다(`lnb doctor`로 확인).
 >
 > 업데이트: `pipx upgrade lecture-note-bench` · 버전별 바뀐 점 전체: [CHANGELOG.md](CHANGELOG.md)
 
@@ -41,7 +41,7 @@ lnb setup       # 음성인식 모델(약 574MB)을 받을지 묻고, 받은 파
 - **macOS에서만 만들고 시험했습니다.** 리눅스·윈도우에서는 아직 확인하지 않았습니다
 - 바깥 프로그램(ffmpeg·whisper-cli·pdftotext)은 따로 설치합니다. macOS: `brew install ffmpeg whisper-cpp poppler`
 - `lnb pdf`를 쓰려면 pandoc과 Chrome도 필요합니다. macOS: `brew install pandoc` + Google Chrome
-- 특정 버전 설치: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.6.0`
+- 특정 버전 설치: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.7.0`
 
 ### 받아쓰기에 쓰는 프로그램 — Whisper
 
@@ -91,7 +91,7 @@ lnb check 노트.md
 | `lnb text` | 자막을 30초마다 `[mm:ss]` 시각이 붙은 읽기 좋은 본문으로 바꿉니다. `--cues`는 자막 줄마다 정확한 시각 |
 | `lnb frames` | 영상에서 판서·슬라이드 장면을 뽑습니다. 칠판을 지우기 직전처럼 화면이 크게 바뀌기 직전을 고릅니다 |
 | `lnb pages` | 교재·강의록을 쪽 번호가 표시된 글로 만듭니다. 교재 인용 검사에 씁니다 |
-| `lnb check` | 다 쓴 노트를 검사합니다. 인용이 자막·교재에 글자 그대로 있는지, 적은 시각·쪽이 맞는지, 계산이 맞는지 |
+| `lnb check` | 다 쓴 노트를 검사합니다. 인용이 자막·교재에 글자 그대로 있는지, 적은 시각·쪽이 맞는지(교재 노트의 `[9강 mm:ss]` 포함), 계산이 맞는지 |
 | `lnb pdf` | `book-note` 꼴로 쓴 교재 노트를 인쇄용 PDF로 만듭니다. `--workbook`은 연습문제 학습지(문제마다 손으로 쓸 줄, 힌트·풀이는 뒤쪽 모음). pandoc과 Chrome이 필요합니다 |
 | `lnb setup` | 받아쓰기 준비. 음성인식 모델을 받고 원본과 같은지 확인합니다 |
 | `lnb doctor` | 필요한 바깥 프로그램과 모델이 있는지 점검합니다 |
@@ -251,11 +251,11 @@ python3 tools/run_gateway.py --base-url https://openrouter.ai/api/v1 \
 
 ## English
 
-> **Version 0.6.0 is out** (2026-12-15)
+> **Version 0.7.0 is out** (2026-12-15)
 >
 > What got better:
-> - **0.6.0**: textbook notes print to PDF and exercise workbooks (`lnb pdf`; needs pandoc and Chrome, check with `lnb doctor`). The skills (lecture notes, textbook notes, review by other models) install together as a Claude Code plugin: `/plugin install yamf97/lecture-note-bench`.
-> - 0.5.0: more accurate transcription. Only speech is transcribed (VAD), so quiet stretches turn into made-up text like "ah ah ah …" less often, and runs finish sooner. Existing users: run `lnb setup` once more to get the VAD model (about 0.9 MB).
+> - **0.7.0**: `lnb check` also checks the short lecture stamps `[9강 mm:ss]` in textbook notes; give the course as `"lecture": {"course": …}` in `book.json`, or the check fails. The `book-note` skill now expands every worked example.
+> - 0.6.0: textbook notes print to PDF and exercise workbooks (`lnb pdf`; needs pandoc and Chrome, check with `lnb doctor`). The skills (lecture notes, textbook notes, review by other models) install together as a Claude Code plugin: `/plugin install yamf97/lecture-note-bench`.
 >
 > Update with `pipx upgrade lecture-note-bench`. All changes by version: [CHANGELOG.md](CHANGELOG.md)
 
@@ -280,7 +280,7 @@ lnb setup    # only for transcription: downloads the speech model (about 574 MB)
 - External programs are installed separately. macOS: `brew install ffmpeg whisper-cpp poppler`
 - `lnb pdf` also needs pandoc and Chrome: `brew install pandoc`, plus Google Chrome
 - Claude Code skills as a plugin (Claude Code 2.1.337+): run `/plugin install yamf97/lecture-note-bench` inside Claude Code
-- To pin a version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.6.0`
+- To pin a version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.7.0`
 - **About Whisper (transcription):** Whisper is OpenAI's speech-recognition model, released with its code under MIT. lnb runs it through [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (ggml-org, MIT), a C/C++ reimplementation installed with `brew install whisper-cpp` that needs no Python environment; `whisper-cli` is its command. It is used to make timestamped transcripts for recordings that have no captions, so quotes in a note can be checked. It runs on this computer only; nothing is uploaded. `lnb setup` downloads `ggml-large-v3-turbo-q5_0.bin` (about 574 MB), a size-reduced build of large-v3-turbo, and the Silero VAD model (about 0.9 MB). VAD is on by default: only speech is transcribed, which stops whisper from inventing text ("ah ah ah …") in quiet stretches. Turn it off with `--no-vad`.
 
 ### Quick start: one lecture
@@ -304,7 +304,7 @@ lnb check note.md                                                            # c
 | `lnb text` | Turns captions into readable text with a `[mm:ss]` time every 30 seconds; `--cues` gives exact times. |
 | `lnb frames` | Picks board and slide frames just before each large change, such as a full board before erasing. |
 | `lnb pages` | Turns a textbook or handout into text marked with page numbers, for quote checking. |
-| `lnb check` | Checks a finished note: quotes match the captions or textbook word for word, times and pages are right, and calculations hold. |
+| `lnb check` | Checks a finished note: quotes match the captions or textbook word for word, times and pages are right (including `[9강 mm:ss]` stamps in textbook notes), and calculations hold. |
 | `lnb pdf` | Prints a textbook note written in the `book-note` format to PDF; `--workbook` makes an exercise workbook (lines to write on, hints and solutions collected at the back). Needs pandoc and Chrome. |
 | `lnb setup` | Prepares transcription: downloads the speech model and verifies it. |
 | `lnb doctor` | Checks for the external programs and the model. |
