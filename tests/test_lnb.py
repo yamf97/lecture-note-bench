@@ -642,9 +642,12 @@ class Pdf(unittest.TestCase):
     FRONT = '---\nsection: "1.1"\nsource: "책"\ndate: 2026-12-15\n---\n\n# 제목\n\n'
 
     def render(self, body, **kw):
+        return self.render_raw(self.FRONT + body, **kw) if not body.startswith("---\n") else self.render_raw(body, **kw)
+
+    def render_raw(self, text, **kw):
         opts = argparse.Namespace(workbook=kw.get("workbook", False), keep_original=False, side=True)
         with redirect_stdout(io.StringIO()):
-            return pdf.render(self.FRONT + body, opts, pathlib.Path("/tmp"))[0]
+            return pdf.render(text, opts, pathlib.Path("/tmp"))[0]
 
     def test_code_fences_untouched_by_every_pass(self):
         inner = ("a `[외부 추론]` [외부 추론 — 근거]\n\nb `[1강 01:00]`\n(a) 줄\n$\\dfrac{1}{2}$\n"
@@ -712,6 +715,28 @@ class Pdf(unittest.TestCase):
         self.assertLess(t.index("## 힌트 1단계"), t.index("## 힌트 2단계"))
         self.assertLess(t.index("## 힌트 2단계"), t.index("## 풀이"))
         self.assertNotIn("<details", t)
+
+    def test_book_note_skill_templates_match_pdf(self):
+        """skills/book-note 의 템플릿 문구를 lnb pdf 가 그대로 알아보는가 — 한쪽만 바뀌면 깨진다."""
+        skill = pathlib.Path(ROOT, "skills", "book-note", "SKILL.md").read_text()
+        blocks = [x.split("\n", 1)[1].rsplit("\n", 1)[0] for code, x in pdf.split_code(skill)
+                  if code and x.lstrip("`").startswith("markdown")]
+        head, end, ex = blocks[0], blocks[1], blocks[2]
+        note = head + "\n본문 `[1강 00:10]`.\n\n<details><summary>원문 — 책</summary>\nx\n</details>\n" + end
+        t = self.render(note)
+        self.assertIn("::: {.guide}", t)                                   # 안내 상자
+        self.assertIn("오른쪽 여백에 강의 번호와 시각을 작게 단다(방주)", t)   # 안내 문장 치환
+        self.assertIn("영어 원문은 마크다운 판에 있다.", t)
+        self.assertNotIn("*Naive definition of probability* · 책", t)      # 표지와 겹치는 줄 삭제
+        self.assertNotIn("원문 — 책", t)                                    # 원문 접힘 삭제
+        self.assertIn("## 쓰고 나서 확인할 것 {#after-check}", t)           # 맨 끝 새 쪽
+        self.assertIn('<span class="side">1강 00:10</span>', t)
+        t = self.render_raw(ex, workbook=True)   # 템플릿 그대로 — frontmatter 를 보태지 않는다
+        self.assertIn("{#p-8}", t)
+        self.assertIn("## 책 힌트", t)
+        self.assertIn("## 힌트 2단계", t)
+        self.assertIn("## 풀이", t)
+        self.assertIn("영어 원문은 마크다운 판에 있다.", t)
 
     def test_book_json_found_upward(self):
         with tempfile.TemporaryDirectory() as d:
