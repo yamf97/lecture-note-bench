@@ -6,7 +6,23 @@
 
 **Versioning**: `MAJOR.MINOR.PATCH`. While the major version is 0, a minor bump (0.1 → 0.2) means new features or changed check results, and a patch bump (0.2.0 → 0.2.1) means bug fixes only. Documentation-only changes do not bump the version.
 
-특정 버전 설치 · Install a specific version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.7.0`
+특정 버전 설치 · Install a specific version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.7.1`
+
+## 0.7.1 — 2026-12-15
+
+### 한국어
+
+**고침**
+- `lnb check 노트.md`처럼 상대 경로로 불러도 노트 위 폴더의 `book.json`을 찾아 짧은 강의 시각을 대조합니다. 0.7.0에서는 강좌를 모른다며 실패했습니다.
+- `lnb pdf`: 코드 블록 바로 다음 줄에 강의 시각이 오면 방주가 코드 블록을 깨뜨리던 문제를 고쳤습니다.
+- `lnb pdf`: 수식이 든 `[외부 추론 — $x$ …]`도 †로 바뀝니다.
+
+### English
+
+**Fixed**
+- `lnb check note.md` with a relative path now finds the `book.json` above the note and checks short lecture stamps; 0.7.0 failed with an unknown course.
+- `lnb pdf`: a lecture stamp on the line right after a code block no longer breaks the code block.
+- `lnb pdf`: `[외부 추론 — $x$ …]` containing math now becomes †.
 
 ## 0.7.0 — 2026-12-15
 
