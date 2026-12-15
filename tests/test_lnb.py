@@ -5,6 +5,7 @@
 2026-11-17 전체 검토(Codex)에서 고친 자리를 지킨다: 검산식 eval 안전화 · 100분 넘는 시각 ·
 게이트웨이 키 전송 · fetch 차단 판정·재생목록 실패 · frames 파일명 충돌 · vtt_text --block.
 """
+import argparse
 import io
 import json
 import os
@@ -638,32 +639,47 @@ class Pdf(unittest.TestCase):
         self.assertIn('<span class="side">1강 06:58–07:30</span>가는 말이다.', t)
         self.assertIn("| 표 `[1강 01:00]` |", t)  # 표 행은 그대로
 
-    def test_side_notes_leave_code_blocks(self):
-        code = "```\nx = 1  # `[외부 추론]`\n\ny = 2  # `[1강 01:00]`\n```\n"
-        t = pdf.side_notes("말 `[1강 00:10]`.\n\n" + code)
-        self.assertIn(code, t)
-        self.assertIn('<span class="side">1강 00:10</span>말.', t)
+    FRONT = '---\nsection: "1.1"\nsource: "책"\ndate: 2026-12-15\n---\n\n# 제목\n\n'
 
-    def test_code_fences_kept_by_both_passes(self):
-        fences = ["~~~\na `[외부 추론]`\n\nb `[1강 01:00]`\n~~~",
-                  "  ```python\n  a `[외부 추론]`\n\n  b `[1강 01:00]`\n  ```",
-                  "````\n```\na `[외부 추론]`\n\nb `[1강 01:00]`\n```\n````"]
+    def render(self, body, **kw):
+        opts = argparse.Namespace(workbook=kw.get("workbook", False), keep_original=False, side=True)
+        with redirect_stdout(io.StringIO()):
+            return pdf.render(self.FRONT + body, opts, pathlib.Path("/tmp"))[0]
+
+    def test_code_fences_untouched_by_every_pass(self):
+        inner = ("a `[외부 추론]` [외부 추론 — 근거]\n\nb `[1강 01:00]`\n(a) 줄\n$\\dfrac{1}{2}$\n"
+                 "![그림 [외부 추론]](x.png)\n| 표 | 줄 |\n<details><summary>원문</summary>x</details>\n"
+                 "<!-- 검산: 1 == 1 -->\n## 제목 같은 줄\n**답** 1\n")
+        fences = ["~~~\n" + inner + "~~~", "  ```python\n" + inner + "  ```", "````\n```\n" + inner + "```\n````"]
         for code in fences:
-            doc = "말 `[1강 00:10]` `[외부 추론]`.\n\n" + code + "\n\n끝 `[외부 추론]`.\n"
-            self.assertEqual("".join(x for _, x in pdf.split_code(doc)), doc)
-            t = pdf.pdf_polish(pdf.side_notes(doc), False)
+            t = self.render("말 `[1강 00:10]` `[외부 추론]`.\n\n" + code + "\n\n끝 `[외부 추론]`.\n")
             self.assertIn(code, t, code)
             self.assertIn('<span class="side">1강 00:10</span>말<sup class="ext">†</sup>.', t)
             self.assertIn('끝<sup class="ext">†</sup>.', t)
 
-    def test_unclosed_fence_runs_to_end(self):
+    def test_split_code_round_trip_and_unclosed(self):
         doc = "말.\n\n```\nx `[외부 추론]`\n"
         self.assertEqual(pdf.split_code(doc), [(False, "말.\n\n"), (True, "```\nx `[외부 추론]`\n")])
+        masked, restore = pdf.mask_code(doc)
+        self.assertNotIn("외부 추론", masked)
+        self.assertEqual(pdf.unmask_code(masked, restore), doc)
 
-    def test_external_inference_dagger_outside_code(self):
-        t = pdf.pdf_polish("말 `[외부 추론]`\n\n```\nx = 1  # [외부 추론]\n```\n", False)
+    def test_mask_survives_lookalike_characters(self):
+        look = "\ue0000\ue001 \ue0020\ue003"
+        for doc in (look + "\n", look + "\n\n```\ncode\n```\n"):
+            masked, restore = pdf.mask_code(doc)
+            self.assertEqual(pdf.unmask_code(masked, restore), doc)
+            self.assertIn(look, self.render(doc))
+
+    def test_python_refs_move_with_their_code(self):
+        t = self.render("## 1. 옮기기\n\n<details><summary>Python 참고본</summary>\n\n```python\nprint(1)  # [외부 추론]\n```\n\n</details>\n")
+        self.assertIn("[1번 ▷](#py-1)", t)
+        self.assertIn("### 1. 옮기기 {#py-1}\n\n```python\nprint(1)  # [외부 추론]\n```", t)
+
+    def test_external_inference_dagger(self):
+        t = pdf.pdf_polish("말 `[외부 추론]` 또 [외부 추론 — 근거]\n", False)
         self.assertIn('말<sup class="ext">†</sup>', t)
-        self.assertIn("# [외부 추론]", t)
+        self.assertIn('<sup class="ext">†</sup>(근거)', t)
 
     def test_answer_box_and_dfrac(self):
         t = pdf.pdf_polish("값은 $\\dfrac{1}{2}$.\n\n**답** 1/2\n", False)

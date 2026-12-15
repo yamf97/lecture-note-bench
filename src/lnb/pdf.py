@@ -121,9 +121,26 @@ def split_code(t):
     return [(c, x) for c, x in segs if x]
 
 
-def outside_code(t, fn):
-    """코드 블록 밖에만 fn 을 적용한다."""
-    return "".join(x if code else fn(x) for code, x in split_code(t))
+def mask_code(t):
+    """코드 블록을 한 줄짜리 자리표로 바꾼다 → (가린 글자, 되돌리는 정보).
+    PDF 변환 단계는 모두 가린 글자에 건다 — 코드 안의 `[외부 추론]`·강의 시각·`(a)`·표 줄·제목 꼴을 건드리지 않게.
+    접힘을 옮기거나 지우면 자리표도 함께 옮겨지거나 지워진다.
+    자리표의 앞뒤 글자는 원문에 없는 사용자 영역 문자를 골라 쓴다 — 원문의 같은 문자와 섞이지 않게."""
+    used = set(t)
+    a, b = next((chr(c), chr(c + 1)) for c in range(0xE000, 0xF8FF, 2) if chr(c) not in used and chr(c + 1) not in used)
+    codes, out = [], []
+    for code, x in split_code(t):
+        if code:
+            out.append(f"{a}{len(codes)}{b}")
+            codes.append(x)
+        else:
+            out.append(x)
+    return "".join(out), (a, b, codes)
+
+
+def unmask_code(t, restore):
+    a, b, codes = restore
+    return re.sub(f"{re.escape(a)}(\\d+){re.escape(b)}", lambda m: codes[int(m.group(1))], t)
 
 
 # ---------------------------------------------------------------- 인쇄본 다듬기
@@ -157,7 +174,7 @@ def pdf_polish(t, workbook, side=True):
         def dag(seg):
             seg = re.sub(r"`?\[외부 추론(?: — |, )([^\]]+)\]`?", r'<sup class="ext">†</sup>(\1)', seg)
             return re.sub(r"\s?`?\[외부 추론\]`?", '<sup class="ext">†</sup>', seg)
-        t = outside_code(t, dag)
+        t = dag(t)
     return t
 
 
@@ -245,11 +262,7 @@ STAMP = re.compile(r"\s?`\[(\d+)강 (\d\d:\d\d)\]`")
 
 def side_notes(t):
     """강의 시각 `[1강 06:58]`을 본문에서 빼서 문단 옆 여백에 한 줄로 모은다 (방주).
-    같은 강의의 시각이 여럿이면 처음–끝으로 줄인다. 표 행·HTML 줄·코드 블록은 건드리지 않는다."""
-    return outside_code(t, _side_notes)
-
-
-def _side_notes(t):
+    같은 강의의 시각이 여럿이면 처음–끝으로 줄인다. 표 행·HTML 줄은 건드리지 않는다 (코드 블록은 mask_code 가 가린다)."""
     out = []
     for blk in re.split(r"(\n\s*\n)", t):
         if STAMP.search(blk) and not blk.lstrip().startswith(("|", "<", "#", "```")):   # 표·HTML·제목·코드는 그대로
@@ -366,107 +379,173 @@ def find_book(src, given=None):
     return {}
 
 
+# ---------------------------------------------------------------- md 바꾸기 (PDF용)
+
+def front_matter(t):
+    """frontmatter 의 section·source·date 와 첫 H1. 빠지면 무엇이 없는지 알리고 멈춘다."""
+    m = re.search(r"\A---\n(.*?)\n---\n", t, re.S)
+    if not m:
+        sys.exit("frontmatter(--- … ---)가 없다")
+    fm, got = m.group(1), {}
+    for key, rx in (("section", r'^section: "?(.*?)"?$'), ("source", r'^source: "?(.*?)"?$'), ("date", r"^date: (.*)$")):
+        mm = re.search(rx, fm, re.M)
+        if not mm:
+            sys.exit(f"frontmatter 에 {key} 가 없다")
+        got[key] = mm.group(1)
+    h1 = re.search(r"(?m)^# (.*)$", t)
+    if not h1:
+        sys.exit("H1 제목이 없음")
+    got["h1"] = h1.group(1)
+    return got
+
+
+def drop_for_print(t, keep_original):
+    """영어 원문 접힘(--keep-original 이면 남김)과 검산 주석을 뺀다."""
+    if not keep_original:
+        t = re.sub(r"\n?<details><summary>원문[^<]*</summary>.*?</details>\n", "\n", t, flags=re.S)
+    return re.sub(r"<!-- 검산:.*?-->\n", "", t)
+
+
+def move_after_check(t):
+    """「쓰고 나서 확인할 것」은 물음 바로 밑에 펼쳐 두면 답을 미리 보게 된다 — 노트 맨 끝 새 쪽으로 옮긴다
+    (체크칸 + 고쳐 쓸 줄 넷). 본문 자리에는 링크 한 줄."""
+    after = re.findall(r"<details><summary>쓰고 나서 확인할 것</summary>(.*?)</details>\n?", t, re.S)
+    if not after:
+        return t
+    t = re.sub(r"<details><summary>쓰고 나서 확인할 것</summary>.*?</details>\n?",
+               '<p class="jump">다 쓴 뒤에 — 맨 끝 「쓰고 나서 확인할 것」 [▷](#after-check)</p>\n', t, flags=re.S)
+    return t.rstrip("\n") + '\n\n<div style="break-before:page"></div>\n\n## 쓰고 나서 확인할 것 {#after-check}\n\n' \
+        + "> 「내 말로 설명하기」를 다 쓴 뒤에 본다.\n\n" \
+        + re.sub(r"(?m)^- ", "- ☐ ", "\n".join(x.strip() for x in after)) + "\n\n" \
+        + "**내 설명에서 고쳐 쓸 한 문장**\n\n" + '<div class="lines">' + "<i></i>" * 4 + "</div>\n"
+
+
+def move_python_refs(t):
+    """「Python 참고본」 접힘도 바로 밑에 펼쳐 두면 먼저 보게 된다 — 노트 맨 끝 「Python 참고본」 쪽에 번호 붙여 모은다.
+    이름은 각 참고본 앞의 가장 가까운 ##·### 제목(앞 번호 「1-1.」은 뗀다)."""
+    refs = re.findall(r"<details><summary>Python 참고본</summary>(.*?)</details>\n?", t, re.S)
+    if not refs:
+        return t
+    k = iter(range(1, len(refs) + 1))
+
+    def mark(m):
+        i = next(k)
+        return f'<p class="jump">직접 옮긴 뒤에 — 맨 끝 「Python 참고본」 [{i}번 ▷](#py-{i})</p>\n'
+    names = []
+    for m in re.finditer(r"<details><summary>Python 참고본</summary>", t):
+        hs = re.findall(r"(?m)^#{2,3} (.*)$", t[:m.start()])
+        names.append(re.sub(r"^[\d-]+\.\s*", "", hs[-1]) if hs else "")
+    t = re.sub(r"<details><summary>Python 참고본</summary>.*?</details>\n?", mark, t, flags=re.S)
+    return t.rstrip("\n") + '\n\n<div style="break-before:page"></div>\n\n## Python 참고본 {#py-refs}\n\n' \
+        + "> 먼저 직접 옮겨 본 뒤에 비교한다. 모두 Python 표준 라이브러리만 쓴다.\n\n" \
+        + "".join(f"### {i}. {nm} {{#py-{i}}}\n\n{c.strip()}\n\n" for i, (nm, c) in enumerate(zip(names, refs), 1))
+
+
+def print_wording(t):
+    """노트 머리 안내 문장의 md 표기 설명을 PDF 표기(방주·†)로 바꾼다."""
+    t = re.sub(r"강의에서 온 문장 끝에는 `\[\d+강 \d\d:\d\d\]`처럼 (?:강의 번호와 )?시각을 단다\. `\[외부 추론\]`은",
+               "강의에서 온 문단은 오른쪽 여백에 강의 번호와 시각을 작게 단다(방주). 문장 끝의 †는", t)
+    return re.sub(r"`\[외부 추론\]`은", "문장 끝의 †는", t)   # 강의 시각 안내가 없는 노트의 안내 문장
+
+
+def absolute_images(t, folder):
+    """그림 상대 경로 → 절대 file:// (pandoc 결과 html 은 임시 폴더에 있다)."""
+    return re.sub(r"!\[((?:[^\[\]]|\[[^\]]*\])*)\]\((?!/|http|file:)([^)]+)\)",
+                  lambda m: f"![{m.group(1)}]({(folder / m.group(2)).as_uri()})", t)
+
+
+def render(text, opts, folder, kicker="", pages=None, tcuts=None):
+    """노트 md → pandoc 에 줄 md. 반환 (md, 표 찾기용 글자 — 코드는 가린 채).
+    opts: workbook·keep_original·side. pages: 학습지 링크 쪽 번호, tcuts: 넘어간 표 자를 자리 (2단 빌드에서 채운다).
+    모든 단계는 코드 블록을 가린 글자에 걸고, 마지막에 되돌린다."""
+    meta = front_matter(text)
+    t, restore = mask_code(text)
+    t = drop_for_print(t, opts.keep_original)
+    if not opts.workbook:
+        t = move_after_check(t)
+        t = move_python_refs(t)
+    if opts.side:
+        t = side_notes(print_wording(t))
+    t = t.replace("<details>", "<details open>")
+    t = pdf_polish(t, opts.workbook, opts.side)
+    if opts.workbook:
+        t = add_lines(t, pages)
+    elif tcuts:
+        t = apply_cuts(t, tcuts)
+    t_tables = t
+    t = absolute_images(t, folder)
+    kind = "연습문제" if opts.workbook else "해설형 노트"
+    ns = argparse.Namespace(kicker=kicker, title=meta["h1"], sub=meta["section"],
+                            meta=f"{kind} · {meta['date']} · 근거: {meta['source']} · 작성 Claude",
+                            cut=[], page_break=[r"## (?!#)"] if opts.workbook else [], keep=[])
+    return unmask_code(prepare(t, ns), restore), t_tables
+
+
 # ---------------------------------------------------------------- 만들기
 
-def build(a, chrome):
-    src = a.src.resolve()
-    t = src.read_text()
-    fm = re.search(r"\A---\n(.*?)\n---\n", t, re.S).group(1)
-    sec = re.search(r'^section: "?(.*?)"?$', fm, re.M).group(1)
-    srcline = re.search(r'^source: "?(.*?)"?$', fm, re.M).group(1)
-    date = re.search(r"^date: (.*)$", fm, re.M).group(1)
-    h1 = re.search(r"(?m)^# (.*)$", t).group(1)
-    if not a.keep_original:
-        t = re.sub(r"\n?<details><summary>원문[^<]*</summary>.*?</details>\n", "\n", t, flags=re.S)
-    t = re.sub(r"<!-- 검산:.*?-->\n", "", t)
-    # 「쓰고 나서 확인할 것」은 물음 바로 밑에 펼쳐 두면 답을 미리 보게 된다 — 노트 맨 끝 새 쪽으로 옮긴다
-    after = re.findall(r"<details><summary>쓰고 나서 확인할 것</summary>(.*?)</details>\n?", t, re.S)
-    if after and not a.workbook:
-        t = re.sub(r"<details><summary>쓰고 나서 확인할 것</summary>.*?</details>\n?",
-                   '<p class="jump">다 쓴 뒤에 — 맨 끝 「쓰고 나서 확인할 것」 [▷](#after-check)</p>\n', t, flags=re.S)
-        t = t.rstrip("\n") + '\n\n<div style="break-before:page"></div>\n\n## 쓰고 나서 확인할 것 {#after-check}\n\n' \
-            + "> 「내 말로 설명하기」를 다 쓴 뒤에 본다.\n\n" \
-            + re.sub(r"(?m)^- ", "- ☐ ", "\n".join(x.strip() for x in after)) + "\n\n" \
-            + "**내 설명에서 고쳐 쓸 한 문장**\n\n" + '<div class="lines">' + "<i></i>" * 4 + "</div>\n"
-    # Python 참고본도 「직접 옮겨 보기」 바로 밑에 펼쳐 두면 먼저 보게 된다 — 노트 맨 끝 새 쪽으로 모은다
-    refs = re.findall(r"<details><summary>Python 참고본</summary>(.*?)</details>\n?", t, re.S)
-    if refs and not a.workbook:
-        k = iter(range(1, len(refs) + 1))
+def to_html(md_text, html, title, a):
+    md = html.with_suffix(".md")
+    md.write_text(md_text)
+    subprocess.run(["pandoc", str(md), "-f", "markdown+tex_math_dollars+implicit_figures", "-t", "html5", "-s",
+                    "--katex", "--columns=10000",
+                    "--css", (ASSETS / "style.css").as_uri(), "--css", (ASSETS / "note.css").as_uri(),
+                    "--include-after-body", str(ASSETS / "fit-math.html"),
+                    *(["--css", (ASSETS / f"{a.style}.css").as_uri()] if a.style else []),
+                    *(["--css", (ASSETS / "workbook.css").as_uri()] if a.workbook else []),
+                    "--metadata", f"title={title}", "--metadata", "lang=ko", "-o", str(html)], check=True)
 
-        def mark(m):
-            i = next(k)
-            return f'<p class="jump">직접 옮긴 뒤에 — 맨 끝 「Python 참고본」 [{i}번 ▷](#py-{i})</p>\n'
-        names = []   # 각 참고본 앞의 가장 가까운 ### 제목을 이름으로
-        for m in re.finditer(r"<details><summary>Python 참고본</summary>", t):
-            hs = re.findall(r"(?m)^#{2,3} (.*)$", t[:m.start()])
-            names.append(re.sub(r"^[\d-]+\.\s*", "", hs[-1]) if hs else "")   # 「1-1. 만들기」의 앞 번호는 떼고
-        t = re.sub(r"<details><summary>Python 참고본</summary>.*?</details>\n?", mark, t, flags=re.S)
-        t = t.rstrip("\n") + '\n\n<div style="break-before:page"></div>\n\n## Python 참고본 {#py-refs}\n\n' \
-            + "> 먼저 직접 옮겨 본 뒤에 비교한다. 모두 Python 표준 라이브러리만 쓴다.\n\n" \
-            + "".join(f"### {i}. {nm} {{#py-{i}}}\n\n{c.strip()}\n\n" for i, (nm, c) in enumerate(zip(names, refs), 1))
-    if a.side:
-        # 안내 문장도 PDF 표기에 맞춘다 (md의 표기 설명 → PDF의 방주·† 설명)
-        t = re.sub(r"강의에서 온 문장 끝에는 `\[\d+강 \d\d:\d\d\]`처럼 (?:강의 번호와 )?시각을 단다\. `\[외부 추론\]`은",
-                   "강의에서 온 문단은 오른쪽 여백에 강의 번호와 시각을 작게 단다(방주). 문장 끝의 †는", t)
-        t = re.sub(r"`\[외부 추론\]`은", "문장 끝의 †는", t)   # 강의 시각 안내가 없는 노트의 안내 문장
-        t = side_notes(t)
-    t = t.replace("<details>", "<details open>")
-    t = pdf_polish(t, a.workbook, a.side)
-    if a.workbook:
-        t = add_lines(t, a._pages)
-    elif a._tcuts:
-        t = apply_cuts(t, a._tcuts)
-    t_tables = t
-    t = re.sub(r"!\[((?:[^\[\]]|\[[^\]]*\])*)\]\((?!/|http|file:)([^)]+)\)",
-               lambda m: f"![{m.group(1)}]({(src.parent / m.group(2)).as_uri()})", t)
+
+def print_scales(html, chrome, a):
+    """PDF 대신 줄어든 수식의 배율만 출력 (창 폭 = 본문 폭)."""
+    width = 537 if a.style == "book" and not a.workbook else 627
+    dom = subprocess.run([chrome, "--headless=new", "--disable-gpu", "--virtual-time-budget=15000",
+                          f"--window-size={width},1123", "--dump-dom", html.as_uri()],
+                         check=True, capture_output=True, text=True).stdout
+    print("scaled", dom.count("data-scale"), "displays", dom.count("katex-display"))
+    for m in re.finditer(r'data-scale="([0-9.]+)"', dom):
+        ann = re.search(r'<annotation[^>]*>(.*?)</annotation>', dom[m.end():], re.S)
+        print(m.group(1), (ann.group(1) if ann else "?")[:100].replace("\n", " "))
+
+
+def to_pdf(html, out, chrome):
+    subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                    "--run-all-compositor-stages-before-draw", "--virtual-time-budget=15000",
+                    f"--print-to-pdf={out}", html.as_uri()], check=True, capture_output=True)
+
+
+def build(a, chrome, book):
+    """노트 하나를 PDF로. 2단 빌드: 노트는 넘어간 표를 찾아 한 번 더, 학습지는 링크 쪽 번호가 멈출 때까지(최대 4번)."""
+    src = a.src.resolve()
+    text = src.read_text()
+    title = front_matter(text)["h1"]
     chapter = int(re.sub(r"\D", "", src.parent.name) or 0)
-    kicker = a._book.get("kicker", "").replace("{chapter}", str(chapter))
-    kind = "연습문제" if a.workbook else "해설형 노트"
-    ns = argparse.Namespace(kicker=kicker, title=h1, sub=sec,
-                            meta=f"{kind} · {date} · 근거: {srcline} · 작성 Claude",
-                            cut=[], page_break=[r"## (?!#)"] if a.workbook else [], keep=[])
-    body = prepare(t, ns)
+    kicker = book.get("kicker", "").replace("{chapter}", str(chapter))
     out = a.out.resolve() if a.out else src.with_suffix(".pdf")
+    pages, tcuts, rounds = {}, None, 0
     with tempfile.TemporaryDirectory() as tmp:
-        md = pathlib.Path(tmp) / "doc.md"
-        html = md.with_suffix(".html")
-        md.write_text(body)
-        subprocess.run(["pandoc", str(md), "-f", "markdown+tex_math_dollars+implicit_figures", "-t", "html5", "-s",
-                        "--katex", "--columns=10000",
-                        "--css", (ASSETS / "style.css").as_uri(), "--css", (ASSETS / "note.css").as_uri(),
-                        "--include-after-body", str(ASSETS / "fit-math.html"),
-                        *(["--css", (ASSETS / f"{a.style}.css").as_uri()] if a.style else []),
-                        *(["--css", (ASSETS / "workbook.css").as_uri()] if a.workbook else []),
-                        "--metadata", f"title={h1}", "--metadata", "lang=ko", "-o", str(html)], check=True)
-        if a.scales:
-            width = 537 if a.style == "book" and not a.workbook else 627
-            dom = subprocess.run([chrome, "--headless=new", "--disable-gpu", "--virtual-time-budget=15000",
-                                  f"--window-size={width},1123", "--dump-dom", html.as_uri()],
-                                 check=True, capture_output=True, text=True).stdout
-            print("scaled", dom.count("data-scale"), "displays", dom.count("katex-display"))
-            for m in re.finditer(r'data-scale="([0-9.]+)"', dom):
-                ann = re.search(r'<annotation[^>]*>(.*?)</annotation>', dom[m.end():], re.S)
-                print(m.group(1), (ann.group(1) if ann else "?")[:100].replace("\n", " "))
-            return None
-        subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                        "--run-all-compositor-stages-before-draw", "--virtual-time-budget=15000",
-                        f"--print-to-pdf={out}", html.as_uri()], check=True, capture_output=True)
-    if not a.workbook and not a._pass2:
-        cuts = table_cuts(t_tables, out)
-        if cuts:
-            a._pass2, a._tcuts = True, cuts
-            print("표 (계속):", cuts)
-            return build(a, chrome)
-    if a.workbook:
-        # 쪽 번호를 넣으면 줄이 늘어 쪽이 밀릴 수 있다 — 찾은 쪽이 더 바뀌지 않을 때까지 다시 만든다 (최대 3번)
-        pages = find_pages(out)
-        a._round += 1
-        if pages != a._pages and a._round <= 3:
-            a._pass2, a._pages = True, pages
-            return build(a, chrome)
-        if pages != a._pages:
-            print("경고: 쪽 번호가 3번 다시 만들어도 맞지 않는다")
-    return out
+        html = pathlib.Path(tmp) / "doc.html"
+        while True:
+            md, t_tables = render(text, a, src.parent, kicker, pages, tcuts)
+            to_html(md, html, title, a)
+            if a.scales:
+                print_scales(html, chrome, a)
+                return None
+            to_pdf(html, out, chrome)
+            if not a.workbook:
+                if tcuts is None:
+                    tcuts = table_cuts(t_tables, out)
+                    if tcuts:
+                        print("표 (계속):", tcuts)
+                        continue
+                return out
+            # 쪽 번호를 넣으면 줄이 늘어 쪽이 밀릴 수 있다 — 찾은 쪽이 더 바뀌지 않을 때까지 다시 만든다
+            found, rounds = find_pages(out), rounds + 1
+            if found == pages:
+                return out
+            if rounds > 3:
+                print("경고: 쪽 번호가 3번 다시 만들어도 맞지 않는다")
+                return out
+            pages = found
 
 
 def main(argv=None, prog=None):
@@ -492,9 +571,7 @@ def main(argv=None, prog=None):
     if missing:
         print(f"없는 프로그램: {', '.join(missing)} — lnb doctor 로 설치법을 본다", file=sys.stderr)
         return 1
-    a._book = find_book(a.src.resolve(), a.book)
-    a._pages, a._tcuts, a._pass2, a._round = {}, None, False, 0
-    out = build(a, chrome)
+    out = build(a, chrome, find_book(a.src.resolve(), a.book))
     if out:
         print("ok", out)
     return 0
