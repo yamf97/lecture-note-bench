@@ -202,6 +202,43 @@ pipx install git+https://github.com/yamf97/lecture-note-bench    # 도구 (lnb)
 
 플러그인 대신 스킬 하나만 쓰려면 저장소를 받아 링크합니다: `ln -s "$PWD/lecture-note-bench/skills/lecture-note" ~/.claude/skills/lecture-note`. 링크 대신 폴더를 복사했다면, `SKILL.md` 안의 `T=` 줄을 저장소를 받은 경로의 `tools`로 바꾸세요(`lnb`를 설치하지 않았을 때 쓰는 경로입니다).
 
+## 교재 노트 — `book-note` 스킬
+
+교재 한 권을 절마다 공부용 노트로 만듭니다. Claude Code에 「이 책 3장 2절 노트 써 줘」처럼 말하면 스킬이 아래 순서로 진행합니다. 규칙 전문은 [skills/book-note/SKILL.md](skills/book-note/SKILL.md).
+
+**만드는 것**
+
+| 파일 | 내용 |
+|---|---|
+| `ch03/3.4-core.md` | 절 노트 — 책 문장을 번역해 인용하고 영어 원문은 접어 둠, 강의가 딸려 있으면 강의 말과 시각, 끝에 「내 말로 설명하기」 |
+| `ch01/1.9-exercises.md` | 연습문제 — 문제 번역은 바로 보이고, 영어 원문·1–3단계 힌트·풀이(저자 풀이가 있으면 번역)는 접어 둠. 스스로 푼 뒤 힌트부터 하나씩 펼친다 |
+| `ch01/1.8-r-python.md` | 코드 노트 — 책의 코드를 학습자가 쓸 언어로 옮겨 보기(책에 코드가 있을 때) |
+| `*.pdf` | `lnb pdf`로 만든 인쇄본. 연습문제는 손으로 쓸 줄이 있는 학습지(`--workbook`) |
+
+**책 폴더**
+
+```
+books/Strang_2023_ILA/
+  README.md      이 책만의 결정, 「## 용어」 표 (원어 | 번역어 | 정한 곳·이유)
+  book.json      {"kicker": "… · {chapter}장", "lecture": {"course": "18.06"}}
+  ch03/3.4-core.md
+  qa/2026-12-15.md   검토 질문·답·판정
+```
+
+`kicker`는 PDF 표지 윗줄, `lecture.course`는 `lnb check`가 강의 시각을 대조할 강좌입니다(`check_note.json`의 강좌 키).
+
+**쓰는 규칙 (요점)**
+- 책의 예제는 **모두 펼친다** — 무엇을 묻나 → 계산 단계 → 결론 → 왜. 줄일 때는 사유를 적는다
+- 그 절까지 책에 나온 도구로만 설명하고 푼다
+- 쉽게 풀어 써도 정의의 조건(「원점을 지나는」 등)은 빼지 않는다
+- 용어는 책 README의 용어 표를 따르고, 새로 정한 용어는 표에 더한다
+- 책·강의에 없는 설명은 `[외부 추론]`(PDF에서 †), 강의 말에는 `[9강 mm:ss]`(PDF에서 오른쪽 여백 방주)
+- 계산은 검산식 `<!-- 검산: … -->`으로 남긴다
+
+**순서**: 노트 쓰기 → `lnb check`(인용·강의 시각·검산) → 다른 계열 모델 두 개에 검토(`ask-other-models` 스킬) → 지적마다 원문으로 확인해 판정 → `lnb pdf`.
+
+`lnb pdf`는 이 꼴로 쓴 노트만 받습니다. 안내 상자 같은 정해진 한국어 문구를 찾아 바꾸므로 한국어 노트 전용입니다.
+
 ## 실험: 모델 다섯 개 비교
 
 Gilbert Strang의 MIT OCW 강의 *A 2020 Vision of Linear Algebra* 00번 영상(4분)으로, 같은 지시서를 누구나 내려받아 쓸 수 있는 공개 모델 다섯 개에 보내고, 결과를 모델 이름을 가린 채 읽어 비교했습니다.
@@ -321,6 +358,10 @@ Each command has `lnb <command> --help`. Without installing, run `python3 tools/
 6. **Review**: board math, translations and correctness are beyond the checker; have a different model review them and verify its points against the source.
 
 **Textbooks and slides**: convert them to md with [MinerU](https://github.com/opendatalab/MinerU) (PDF; `-b pipeline` is much faster) or [MarkItDown](https://github.com/microsoft/markitdown) (Office files). Converters drop page numbers, so run `lnb pages` on MinerU's `*_content_list.json` or on a PDF with selectable text, and register the result under `books` in `check_note.json`. Do not trust conversions blindly, and keep converted textbooks out of public repositories.
+
+### Textbook notes: the `book-note` skill
+
+Ask Claude Code for a note on a textbook section and the skill writes, per section: an explanatory note (translated quotes with the English folded away, lecture remarks with times, and a "explain it in your own words" ending), an exercise file (the translated problem shown; the English original, hints in 1–3 levels and the solution folded, to open one at a time after trying), and optionally a code note. `lnb check` verifies quotes, lecture times and calculations; two models from other companies review it (`ask-other-models`); `lnb pdf` prints it. A `book.json` in the book folder holds the PDF cover line (`kicker`) and the lecture course key (`lecture.course`); the book README keeps a `## 용어` table so terms stay the same across notes. Rules include: expand every worked example, use only tools the book has introduced so far, and keep a definition's conditions when rephrasing it. Full rules (Korean): [skills/book-note/SKILL.md](skills/book-note/SKILL.md).
 
 ### Downloading responsibly
 
