@@ -129,6 +129,29 @@ class ShortStamps(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("03번이 없다", out)
 
+    def test_relative_note_path_finds_book_above(self):
+        d = tempfile.mkdtemp()
+        cwd = os.getcwd()
+        try:
+            lec = os.path.join(d, "lec"); os.makedirs(lec)
+            with open(os.path.join(lec, "index.tsv"), "w") as f:
+                f.write("no\ttitle\tcaption\n09\tnine\t09.vtt\n")
+            with open(os.path.join(lec, "09.vtt"), "w") as f:
+                f.write("WEBVTT\n\n00:01:05.000 --> 00:01:09.000\nhello\n")
+            with open(os.path.join(d, "check_note.json"), "w") as f:
+                json.dump({"lectures": {"C": "lec"}}, f)
+            with open(os.path.join(d, "book.json"), "w") as f:
+                json.dump({"lecture": {"course": "C"}}, f)
+            os.makedirs(os.path.join(d, "ch01"))
+            with open(os.path.join(d, "ch01", "n.md"), "w") as f:
+                f.write("말 `[9강 01:05]`.\n")
+            os.chdir(os.path.join(d, "ch01"))
+            code, out = quiet(check_note.main, ["n.md"])
+            self.assertEqual(code, 0, out)
+        finally:
+            os.chdir(cwd)
+            shutil.rmtree(d)
+
     def test_code_fence_and_no_stamps_untouched(self):
         code, out = self.run_check("```\n`[9강 01:07]`\n```\n본문.\n")
         self.assertEqual(code, 0, out)
@@ -806,6 +829,17 @@ class Pdf(unittest.TestCase):
         self.assertEqual([(e["name"], e["source"]) for e in mk["plugins"]], [(m["name"], "./")])   # 명령줄 설치에 필요
         for skill in ("lecture-note", "book-note", "ask-other-models"):
             self.assertTrue(pathlib.Path(ROOT, "skills", skill, "SKILL.md").is_file(), skill)
+
+    def test_side_note_after_code_without_blank_line(self):
+        t = self.render("본문.\n\n```python\nx = 1\n```\n말 `[9강 01:05]`.\n")
+        self.assertIn("\n```python\nx = 1\n```\n", t)            # 여는 fence 가 줄 머리에 남는다
+        self.assertIn('<span class="side">9강 01:05</span>말.', t)
+
+    def test_external_inference_with_math_inside(self):
+        t = self.render("가 `[외부 추론 — $x$를 가정]`. 나 [보충: $[a,b]$ 구간 — 외부 추론]. 다 $[외부 추론]$.\n")
+        self.assertIn('<sup class="ext">†</sup>($x$를 가정)', t)
+        self.assertIn('<sup class="ext">†</sup>(보충: $[a,b]$ 구간)', t)
+        self.assertIn("$[외부 추론]$", t)                               # 수식 안은 그대로
 
     def test_book_json_found_upward(self):
         with tempfile.TemporaryDirectory() as d:

@@ -343,7 +343,7 @@ def check_file(path):
     shorts = list(SHORT.finditer(text))
     if shorts:
         import pathlib
-        course = ARGS.course or ((find_book(pathlib.Path(path)).get("lecture") or {}).get("course"))
+        course = ARGS.course or ((find_book(pathlib.Path(path).resolve()).get("lecture") or {}).get("course"))
         if not course:
             fails.append((line_of(text, shorts[0].start()),
                           f"짧은 시각 {len(shorts)}개 — 강좌를 모른다: book.json 에 \"lecture\": {{\"course\": \"<강좌 키>\"}} 또는 --course"))

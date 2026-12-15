@@ -180,7 +180,16 @@ def pdf_polish(t, workbook, side=True):
             seg = re.sub(r"`?\[외부 추론(?: — |, )([^\]]+)\](?![(\[])`?", r'<sup class="ext">†</sup>(\1)', seg)
             seg = re.sub(r"`?\[([^\[\]`]+?)(?: — |, )외부 추론\](?![(\[])`?", r'<sup class="ext">†</sup>(\1)', seg)
             return re.sub(r"\s?`?\[외부 추론\](?![(\[])`?", '<sup class="ext">†</sup>', seg)
-        t = "".join(x if i % 2 else dag(x) for i, x in enumerate(MATH.split(t)))
+        # 수식은 자리표로 가린 채 건다 — 수식 안의 [ ] 는 건드리지 않고, 수식을 품은 주석(`[외부 추론 — $x$를 가정]`)도 통째로 맞는다
+        used = set(t)
+        c, d = next((chr(k), chr(k + 1)) for k in range(0xF000, 0xF8FF, 2) if chr(k) not in used and chr(k + 1) not in used)
+        maths = []
+
+        def hide(m):
+            maths.append(m.group(0))
+            return f"{c}{len(maths) - 1}{d}"
+        t = dag(MATH.sub(hide, t))
+        t = re.sub(f"{re.escape(c)}(\\d+){re.escape(d)}", lambda m: maths[int(m.group(1))], t)
     return t
 
 
@@ -266,11 +275,16 @@ def add_lines(t, pg=None):
 STAMP = re.compile(r"\s?`\[(\d+)강 (\d\d:\d\d)\]`")
 
 
-def side_notes(t):
+def side_notes(t, restore=None):
     """강의 시각 `[1강 06:58]`을 본문에서 빼서 문단 옆 여백에 한 줄로 모은다 (방주).
-    같은 강의의 시각이 여럿이면 처음–끝으로 줄인다. 표 행·HTML 줄은 건드리지 않는다 (코드 블록은 mask_code 가 가린다)."""
+    같은 강의의 시각이 여럿이면 처음–끝으로 줄인다. 표 행·HTML 줄은 건드리지 않는다 (코드 블록은 mask_code 가 가린다).
+    코드 자리표 줄은 빈 줄 없이 붙은 글과도 다른 문단으로 본다 — 방주가 자리표 앞에 붙으면 여는 fence 가 줄 머리를 잃는다."""
     out = []
-    for blk in re.split(r"(\n\s*\n)", t):
+    sep = r"(\n\s*\n)"
+    if restore:
+        a, b = map(re.escape, restore[:2])
+        sep = rf"(\n\s*\n|\n(?=[ \t]*{a}\d+{b})|(?<={b})\n)"
+    for blk in re.split(sep, t):
         if STAMP.search(blk) and not blk.lstrip().startswith(("|", "<", "#", "```")):   # 표·HTML·제목·코드는 그대로
             stamps = STAMP.findall(blk)
             blk = STAMP.sub("", blk)
@@ -471,7 +485,7 @@ def render(text, opts, folder, kicker="", pages=None, tcuts=None):
         t = move_after_check(t)
         t = move_python_refs(t)
     if opts.side:
-        t = side_notes(print_wording(t))
+        t = side_notes(print_wording(t), restore)
     t = t.replace("<details>", "<details open>")
     t = pdf_polish(t, opts.workbook, opts.side)
     if opts.workbook:
