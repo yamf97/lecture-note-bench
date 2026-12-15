@@ -1,0 +1,11 @@
+{
+  "name": "lecture-note-bench",
+  "owner": {"name": "yamf97"},
+  "plugins": [
+    {
+      "name": "lecture-note-bench",
+      "source": "./",
+      "description": "강의·교재로 근거를 지키는 한국어 학습 노트 스킬 — lecture-note, book-note, ask-other-models"
+    }
+  ]
+}

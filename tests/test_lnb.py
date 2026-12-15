@@ -802,6 +802,8 @@ class Pdf(unittest.TestCase):
     def test_plugin_manifest(self):
         m = json.loads(pathlib.Path(ROOT, ".claude-plugin", "plugin.json").read_text())
         self.assertEqual(m["name"], "lecture-note-bench")
+        mk = json.loads(pathlib.Path(ROOT, ".claude-plugin", "marketplace.json").read_text())
+        self.assertEqual([(e["name"], e["source"]) for e in mk["plugins"]], [(m["name"], "./")])   # 명령줄 설치에 필요
         for skill in ("lecture-note", "book-note", "ask-other-models"):
             self.assertTrue(pathlib.Path(ROOT, "skills", skill, "SKILL.md").is_file(), skill)
 

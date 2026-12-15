@@ -6,7 +6,7 @@
 >
 > 좋아진 점
 > - **0.7.0**: `lnb check`가 교재 노트의 짧은 강의 시각 `[9강 mm:ss]`도 자막과 대조합니다. 강좌는 `book.json`의 `"lecture": {"course": …}`로 알려 주세요 — 모르면 실패로 알립니다. `book-note` 스킬은 책의 예제를 모두 펼쳐 씁니다.
-> - 0.6.0: 교재 노트를 인쇄용 PDF와 연습문제 학습지로 만듭니다(`lnb pdf`). 스킬 셋(강의 노트·교재 노트·다른 모델 검토)을 Claude Code 플러그인으로 한 번에 설치합니다: `/plugin install yamf97/lecture-note-bench`. PDF에는 pandoc과 Chrome이 필요합니다(`lnb doctor`로 확인).
+> - 0.6.0: 교재 노트를 인쇄용 PDF와 연습문제 학습지로 만듭니다(`lnb pdf`). 스킬 셋(강의 노트·교재 노트·다른 모델 검토)을 Claude Code 플러그인으로 한 번에 설치합니다: `claude plugin install lecture-note-bench --marketplace yamf97/lecture-note-bench`. PDF에는 pandoc과 Chrome이 필요합니다(`lnb doctor`로 확인).
 >
 > 업데이트: `pipx upgrade lecture-note-bench` · 버전별 바뀐 점 전체: [CHANGELOG.md](CHANGELOG.md)
 
@@ -184,15 +184,14 @@ lnb transcribe ~/강의 -o ~/강의자막 -l ko
 
 ## Claude Code 스킬로 쓰기
 
-스킬 셋을 Claude Code 플러그인으로 설치합니다(Claude Code 2.1.337 이상). 명령줄 도구 `lnb`는 따로 설치합니다.
+스킬 셋을 Claude Code 플러그인으로 설치합니다(Claude Code 2.1.292 이상). 명령줄 도구 `lnb`는 따로 설치합니다.
 
 ```bash
 pipx install git+https://github.com/yamf97/lecture-note-bench    # 도구 (lnb)
+claude plugin install lecture-note-bench --marketplace yamf97/lecture-note-bench   # 스킬 셋
 ```
 
-```
-/plugin install yamf97/lecture-note-bench                        # Claude Code 안에서 — 스킬 셋
-```
+설치한 뒤 열려 있는 Claude Code 세션에서는 `/reload-plugins`. 업데이트는 `claude plugin update lecture-note-bench@lecture-note-bench`.
 
 | 스킬 | 이렇게 말하면 | 하는 일 |
 |---|---|---|
@@ -292,7 +291,7 @@ python3 tools/run_gateway.py --base-url https://openrouter.ai/api/v1 \
 >
 > What got better:
 > - **0.7.0**: `lnb check` also checks the short lecture stamps `[9강 mm:ss]` in textbook notes; give the course as `"lecture": {"course": …}` in `book.json`, or the check fails. The `book-note` skill now expands every worked example.
-> - 0.6.0: textbook notes print to PDF and exercise workbooks (`lnb pdf`; needs pandoc and Chrome, check with `lnb doctor`). The skills (lecture notes, textbook notes, review by other models) install together as a Claude Code plugin: `/plugin install yamf97/lecture-note-bench`.
+> - 0.6.0: textbook notes print to PDF and exercise workbooks (`lnb pdf`; needs pandoc and Chrome, check with `lnb doctor`). The skills (lecture notes, textbook notes, review by other models) install together as a Claude Code plugin: `claude plugin install lecture-note-bench --marketplace yamf97/lecture-note-bench`.
 >
 > Update with `pipx upgrade lecture-note-bench`. All changes by version: [CHANGELOG.md](CHANGELOG.md)
 
@@ -316,7 +315,7 @@ lnb setup    # only for transcription: downloads the speech model (about 574 MB)
 - Requires Python 3.9+. **Built and tested on macOS only.**
 - External programs are installed separately. macOS: `brew install ffmpeg whisper-cpp poppler`
 - `lnb pdf` also needs pandoc and Chrome: `brew install pandoc`, plus Google Chrome
-- Claude Code skills as a plugin (Claude Code 2.1.337+): run `/plugin install yamf97/lecture-note-bench` inside Claude Code
+- Claude Code skills as a plugin (Claude Code 2.1.292+): `claude plugin install lecture-note-bench --marketplace yamf97/lecture-note-bench`, then `/reload-plugins` in an open session
 - To pin a version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.7.0`
 - **About Whisper (transcription):** Whisper is OpenAI's speech-recognition model, released with its code under MIT. lnb runs it through [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (ggml-org, MIT), a C/C++ reimplementation installed with `brew install whisper-cpp` that needs no Python environment; `whisper-cli` is its command. It is used to make timestamped transcripts for recordings that have no captions, so quotes in a note can be checked. It runs on this computer only; nothing is uploaded. `lnb setup` downloads `ggml-large-v3-turbo-q5_0.bin` (about 574 MB), a size-reduced build of large-v3-turbo, and the Silero VAD model (about 0.9 MB). VAD is on by default: only speech is transcribed, which stops whisper from inventing text ("ah ah ah …") in quiet stretches. Turn it off with `--no-vad`.
 
