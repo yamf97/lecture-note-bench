@@ -175,6 +175,7 @@ lnb transcribe ~/강의 -o ~/강의자막 -l ko
 
 ## 알아 둘 점
 
+- **한국어 전용입니다.** 명령 안내, 노트 형식(접힘 제목·안내 문구·`[외부 추론]` 같은 표기), PDF 판형 모두 한국어 노트를 기준으로 만들었습니다. 강의·교재 원문은 어느 언어든 되지만, 노트는 한국어로 쓴다는 전제입니다
 - **받아쓰기는 틀립니다.** 특히 전문용어(예: "선형대수"를 "선형태수"로)와 숫자. 받아쓴 자막을 인용할 때는 판서·교재와 맞춰 보세요
 - **판서 장면 기준은 강의마다 다릅니다.** 펜으로 천천히 쓰는 강의는 화면 변화가 작아 장면이 적게 잡힙니다. 그래서 변화가 없어도 30초마다 한 장씩 채웁니다. 처음 쓰는 강좌는 `lnb frames --scores`로 기준을 맞춰 보세요
 - 다른 음성인식 모델을 쓰려면 `~/.cache/whisper.cpp/`에 두거나, `WHISPER_MODEL=<파일 경로>` 또는 `lnb transcribe -m <파일 경로>`
@@ -254,7 +255,7 @@ Tools for making study notes from lecture videos **so that everything quoted in 
 - **Claude Code skill** (`skills/lecture-note/`): has Claude Code run the tools in order to make a note.
 - **Experiment**: five open models wrote a note from the same instructions, and the results were compared with the model names hidden.
 
-Note-writing rules are in [METHOD.md](METHOD.md) (Korean). The code was written with Claude Code; I decided what to build, the verification rules, and the experiment design and judging. Changes are reviewed by a model from another company (Codex) and by automated tests before they go in. AI-written commits are marked `[AI:<model>]`.
+**Korean only:** messages, the note format (fold titles, guide phrases, markers like `[외부 추론]`) and the PDF layout assume notes written in Korean. Lectures and textbooks can be in any language. Note-writing rules are in [METHOD.md](METHOD.md) (Korean). The code was written with Claude Code; I decided what to build, the verification rules, and the experiment design and judging. Changes are reviewed by a model from another company (Codex) and by automated tests before they go in. AI-written commits are marked `[AI:<model>]`.
 
 ### Install
 
