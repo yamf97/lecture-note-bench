@@ -2,6 +2,7 @@
 
     lnb pages <MinerU의 *_content_list.json> --pdf-start 78 --offset 10 -o 원문.md
     lnb pages <글자 층이 있는 교재.pdf> --first 78 --last 79 --offset 10 -o 원문.md
+    lnb pages <교재.epub> --section "Training Data" -o 원문.md   (쪽 대신 절 제목 표시 — lnb.epub)
     (설치하지 않았으면 저장소에서 `lnb pages` 대신 `python3 tools/pages.py`)
 
 변환기는 부르지 않는다 — 이미 만든 결과를 쪽마다 나눠 정리만 한다.
@@ -94,24 +95,33 @@ def render(pages, offset, source):
 
 def main(argv=None, prog=None):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("source", help="MinerU *_content_list.json 또는 글자 층이 있는 .pdf")
+    ap.add_argument("source", help="MinerU *_content_list.json · 글자 층이 있는 .pdf · .epub")
     ap.add_argument("-o", "--out", required=True, help="만들 원문 md")
     ap.add_argument("--offset", type=int, default=0, help="책 쪽 = PDF 쪽 − OFFSET (기본 0)")
     ap.add_argument("--pdf-start", type=int, default=1, help="(json) 변환한 첫 쪽의 PDF 쪽 번호, 1부터. 기본 1")
     ap.add_argument("--first", type=int, default=1, help="(pdf) 첫 PDF 쪽, 1부터")
     ap.add_argument("--last", type=int, help="(pdf) 끝 PDF 쪽")
+    ap.add_argument("--section", action="append", metavar="제목",
+                    help="(epub) 이 제목의 절만 — 제목 일부, 대소문자 무시. 여러 번 가능")
+    ap.add_argument("--all-notes", action="store_true",
+                    help="(epub) 각주를 그 장 전부 (기본: 고른 구간에서 부른 것만)")
     ap.add_argument("--force", action="store_true", help="이미 있는 결과를 덮어쓴다")
     a = ap.parse_args(argv)
     if a.pdf_start < 1 or a.first < 1 or (a.last is not None and a.last < a.first):
         ap.error("쪽 번호는 1부터, --last 는 --first 이상")
     if os.path.exists(a.out) and not a.force:
         sys.exit(f"이미 있다: {a.out} — 덮어쓰려면 --force")
+    if a.source.lower().endswith(".epub"):
+        from . import epub
+        return epub.main_epub(a)
+    if a.section or a.all_notes:
+        ap.error("--section · --all-notes 는 .epub 에만")
     if a.source.endswith(".json"):
         pages, printed = from_content_list(a.source, a.pdf_start)
     elif a.source.lower().endswith(".pdf"):
         pages, printed = from_pdf(a.source, a.first, a.last)
     else:
-        ap.error("MinerU 의 *_content_list.json 또는 .pdf 를 줄 것 (MinerU 의 .md 는 쪽 정보가 없다)")
+        ap.error("MinerU 의 *_content_list.json · .pdf · .epub 를 줄 것 (MinerU 의 .md 는 쪽 정보가 없다)")
     if not pages:
         sys.exit("쪽이 하나도 없다")
     for pdf, num in sorted(printed.items()):

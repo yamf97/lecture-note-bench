@@ -8,6 +8,22 @@
 
 특정 버전 설치 · Install a specific version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.7.1`
 
+## Unreleased
+
+### 한국어
+
+**새 기능**
+- `lnb pages 책.epub` — EPUB을 절 제목 표시(`<!-- § 장 › 절 -->`)가 든 원문 md로 만듭니다. `--section "제목"`으로 절 하나만(같은 급의 다음 제목 직전까지, 아래 절 포함), `Chapter 2 > Summary`처럼 윗 제목으로 좁힐 수 있습니다. 맞는 제목이 없거나 여럿이면 멈추고 후보를 보입니다.
+- 각주는 본문의 각주 링크를 따라가 그 구간에서 부른 것만 붙입니다. `--all-notes`면 그 장 전부. 표는 행·칸을, 그림은 자리표시와 캡션을, 상자·팁은 `[상자]…[상자 끝]`으로 남깁니다. 표준 라이브러리만 씁니다.
+- EPUB 결과에는 쪽 번호가 없어 `lnb check`의 쪽 대조에는 아직 쓸 수 없습니다.
+
+### English
+
+**New**
+- `lnb pages book.epub` — turns an EPUB into source md with section-title markers (`<!-- § Chapter › Section -->`). `--section "title"` extracts one section (up to the next heading of the same or higher level, subsections included); narrow with parent titles like `Chapter 2 > Summary`. Stops and lists candidates when no title or several titles match.
+- Footnotes are picked by following the in-text note links: only those referenced in the extracted span, or the whole chapter with `--all-notes`. Tables keep rows and cells, figures keep a placeholder and caption, sidebars and tips are wrapped in `[상자]…[상자 끝]`. Standard library only.
+- EPUB output has no page numbers, so it cannot yet be used for `lnb check` page matching.
+
 ## 0.7.1 — 2026-12-15
 
 ### 한국어

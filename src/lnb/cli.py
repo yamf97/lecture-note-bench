@@ -19,7 +19,7 @@ COMMANDS = [
      "영상 → 장면 .jpg + index.tsv",
      "lnb frames 강의.mp4 --at 05:32,12:00"),
     ("pages", "pages", "교재·강의록 인용을 검사하려고 원문 파일을 만들 때",
-     "MinerU 결과(json)·글자 층 PDF → 쪽 표시가 든 원문 md (<!-- p.68 (PDF 78) -->)",
+     "MinerU 결과(json)·글자 층 PDF → 쪽 표시 원문 md (<!-- p.68 (PDF 78) -->) · EPUB → 절 제목 표시 원문 md (--section)",
      "lnb pages 교재_content_list.json --pdf-start 78 --offset 10 -o 원문.md"),
     ("check", "check_note", "다 쓴 노트를 검사할 때 — 인용이 자막·교재에 그대로 있나·시각·검산식",
      "노트 .md → 문제 목록 (있으면 종료 코드 1)",
