@@ -89,14 +89,14 @@ else
   bad "lnb check output differs from source:"; diff "$T/installed.txt" "$T/source.txt" | head -10
 fi
 
-# 6. The published experiment table still holds (README: A 3, B 2, C 1, D 3, E 0)
+# 6. The published experiment table still holds (docs/experiment.md: A 3, B 2, C 1, D 3, E 0)
 counts="$(awk '/^(FAIL|ok)/{f=$2; c[f]+=0} /^ +[0-9]+행:/{c[f]++}
   END{for(k in c){n=k; sub(/.*\//,"",n); sub(/\.md$/,"",n); printf "%s%d ", n, c[k]}}' "$T/installed.txt" \
   | tr ' ' '\n' | sort | tr '\n' ' ')"
 if [ "$counts" = "A3 B2 C1 D3 E0 " ]; then
-  ok "experiment failures match README ($counts)"
+  ok "experiment failures match docs/experiment.md ($counts)"
 else
-  bad "experiment failures: $counts(README says A3 B2 C1 D3 E0)"
+  bad "experiment failures: $counts(docs/experiment.md says A3 B2 C1 D3 E0)"
 fi
 
 # 7. doctor runs (exit 1 only means something optional is missing on this machine)
