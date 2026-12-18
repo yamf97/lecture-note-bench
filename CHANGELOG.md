@@ -17,12 +17,20 @@
 - 각주는 본문의 각주 링크를 따라가 그 구간에서 부른 것만 붙입니다. `--all-notes`면 그 장 전부. 표는 행·칸을, 그림은 자리표시와 캡션을, 상자·팁은 `[상자]…[상자 끝]`으로 남깁니다. 표준 라이브러리만 씁니다.
 - EPUB 결과에는 쪽 번호가 없어 `lnb check`의 쪽 대조에는 아직 쓸 수 없습니다.
 
+**스킬**
+- `book-note`·`ask-other-models`: 다른 모델에게 노트 검토를 맡길 때 그 절의 책 원문(강의 노트면 그 구간 자막)을 근거로 함께 보내고, 원문과 다른 곳·원문에 없는 덧붙임·빠진 조건을 따로 묻습니다. 유료 교재는 책마다 한 번 동의를 받아 책 README에 적습니다. 원문을 못 보냈으면 그 한계를 알립니다.
+- 검토를 마치기 전에는 노트를 커밋하지 않습니다. 검토를 못 돌렸으면 사용자 답을 받은 뒤에만 커밋하고 커밋 메시지에 `검토 미완`을 적습니다.
+
 ### English
 
 **New**
 - `lnb pages book.epub` — turns an EPUB into source md with section-title markers (`<!-- § Chapter › Section -->`). `--section "title"` extracts one section (up to the next heading of the same or higher level, subsections included); narrow with parent titles like `Chapter 2 > Summary`. Stops and lists candidates when no title or several titles match.
 - Footnotes are picked by following the in-text note links: only those referenced in the extracted span, or the whole chapter with `--all-notes`. Tables keep rows and cells, figures keep a placeholder and caption, sidebars and tips are wrapped in `[상자]…[상자 끝]`. Standard library only.
 - EPUB output has no page numbers, so it cannot yet be used for `lnb check` page matching.
+
+**Skills**
+- `book-note`, `ask-other-models`: a note sent to another model for review now carries the section's source text (for lecture notes, the captions for that stretch), with extra questions on places that differ from the source, additions not in it, and dropped conditions. For a paid textbook, consent is asked once per book and recorded in the book's README. If no source was sent, the limit is reported.
+- A note is not committed before its review is done. If the review could not run, commit only after the user answers, and write `검토 미완` in the commit message.
 
 ## 0.7.1 — 2026-12-15
 

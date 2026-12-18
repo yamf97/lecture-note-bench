@@ -306,7 +306,7 @@ lnb check note.md                                                            # c
 | `lnb transcribe` | Transcribes audio or video on this machine when a lecture has no captions. Nothing is uploaded. Accepts a whole folder: `lnb transcribe ~/lectures -o ~/captions` mirrors its subfolders, names each file after the model, and resumes where it stopped. |
 | `lnb text` | Turns captions into readable text with a `[mm:ss]` time every 30 seconds; `--cues` gives exact times. |
 | `lnb frames` | Picks board and slide frames just before each large change, such as a full board before erasing. |
-| `lnb pages` | Turns a textbook or handout into text marked with page numbers, for quote checking. |
+| `lnb pages` | Turns a textbook or handout into text marked with page numbers, for quote checking. An EPUB gets section-title markers instead of pages; `--section` extracts one section (to attach as the source when another model reviews a note). |
 | `lnb check` | Checks a finished note: quotes match the captions or textbook word for word, times and pages are right (including `[9강 mm:ss]` stamps in textbook notes), and calculations hold. |
 | `lnb pdf` | Prints a textbook note written in the `book-note` format to PDF; `--workbook` makes an exercise workbook (lines to write on, hints and solutions collected at the back). Needs pandoc and Chrome. |
 | `lnb setup` | Prepares transcription: downloads the speech model and verifies it. |
