@@ -2,12 +2,12 @@
 
 [English](#english)
 
-> **0.7.1 버전이 나왔습니다** (2026-12-15)
+> **0.8.0 버전이 나왔습니다** (2026-12-17)
 >
 > 좋아진 점
-> - **0.7.1**: 버그 수정 — `lnb check 노트.md`처럼 상대 경로로 불러도 위 폴더의 `book.json`을 찾습니다. `lnb pdf`에서 코드 블록 바로 뒤의 강의 시각이 코드 블록을 깨뜨리지 않고, 수식이 든 `[외부 추론 …]`도 †로 바뀝니다.
+> - **0.8.0**: `lnb pages`가 EPUB을 받습니다 — 쪽 대신 절 제목을 표시하고, `--section "절 제목"`으로 절 하나와 그 절이 부른 각주만 뽑습니다. 스킬(`book-note`·`ask-other-models`)은 다른 모델에게 노트 검토를 맡길 때 그 절의 원문을 근거로 함께 보내고, 검토를 마치기 전에는 노트를 커밋하지 않습니다.
+> - 0.7.1: 버그 수정 — `lnb check 노트.md`처럼 상대 경로로 불러도 위 폴더의 `book.json`을 찾습니다. `lnb pdf`에서 코드 블록 바로 뒤의 강의 시각이 코드 블록을 깨뜨리지 않고, 수식이 든 `[외부 추론 …]`도 †로 바뀝니다.
 > - 0.7.0: `lnb check`가 교재 노트의 짧은 강의 시각 `[9강 mm:ss]`도 자막과 대조합니다. 강좌는 `book.json`의 `"lecture": {"course": …}`로 알려 주세요 — 모르면 실패로 알립니다. `book-note` 스킬은 책의 예제를 모두 펼쳐 씁니다.
-> - 0.6.0: 교재 노트를 인쇄용 PDF와 연습문제 학습지로 만듭니다(`lnb pdf`). 스킬 셋(강의 노트·교재 노트·다른 모델 검토)을 Claude Code 플러그인으로 한 번에 설치합니다: `claude plugin install lecture-note-bench --marketplace yamf97/lecture-note-bench`. PDF에는 pandoc과 Chrome이 필요합니다(`lnb doctor`로 확인).
 >
 > 업데이트: `pipx upgrade lecture-note-bench` · 버전별 바뀐 점 전체: [CHANGELOG.md](CHANGELOG.md)
 
@@ -42,7 +42,7 @@ lnb setup       # 음성인식 모델(약 574MB)을 받을지 묻고, 받은 파
 - **macOS에서만 만들고 시험했습니다.** 리눅스·윈도우에서는 아직 확인하지 않았습니다
 - 바깥 프로그램(ffmpeg·whisper-cli·pdftotext)은 따로 설치합니다. macOS: `brew install ffmpeg whisper-cpp poppler`
 - `lnb pdf`를 쓰려면 pandoc과 Chrome도 필요합니다. macOS: `brew install pandoc` + Google Chrome
-- 특정 버전 설치: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.7.1`
+- 특정 버전 설치: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.8.0`
 
 ### 받아쓰기에 쓰는 프로그램 — Whisper
 
@@ -145,11 +145,14 @@ markitdown 슬라이드.pptx -o 강의자료/md/슬라이드.md
 lnb pages 강의자료/md/교재/auto/교재_content_list.json --pdf-start 41 --offset 10 -o 강의자료/strang-ila.md
 # 글자를 복사할 수 있는 PDF라면 MinerU 없이 바로
 lnb pages 강의록.pdf --first 1 --last 30 -o 강의자료/강의록.md
+# EPUB이면 쪽 대신 절 제목 표시. --section으로 절 하나만 (각주는 그 절이 부른 것만, --all-notes면 장 전부)
+lnb pages 교재.epub --section "Training Data" -o 강의자료/절.md
 ```
 
 - `--pdf-start`: 변환한 첫 쪽이 PDF로 몇 쪽인지(1부터)
 - `--offset`: PDF 쪽과 책 쪽의 차이. 책 24쪽이 PDF 34쪽이면 `--offset 10`
 - 만든 파일을 `check_note.json`에 등록합니다: `"books": {"Strang ILA": "~/강의자료/strang-ila.md"}`
+- EPUB 결과에는 쪽 번호가 없어 `lnb check`의 쪽 대조에는 아직 쓸 수 없습니다. 다른 모델에게 노트 검토를 맡길 때 근거 원문으로 붙이는 데 씁니다
 - 대조는 글자만 봅니다. 수식이 맞는지는 검산식으로 따로 확인합니다. 변환하지 않은 쪽, 번역한 문장, 너무 짧은 인용은 「교재 대조 불가」로 따로 세고 통과로 치지 않습니다
 
 ## 자료를 받을 때
@@ -253,12 +256,12 @@ python3 tools/run_gateway.py --base-url https://openrouter.ai/api/v1 \
 
 ## English
 
-> **Version 0.7.1 is out** (2026-12-15)
+> **Version 0.8.0 is out** (2026-12-17)
 >
 > What got better:
-> - **0.7.1**: bug fixes — `lnb check note.md` with a relative path now finds the `book.json` above it; in `lnb pdf`, a lecture stamp right after a code block no longer breaks the block, and `[외부 추론 …]` containing math now becomes †.
+> - **0.8.0**: `lnb pages` reads EPUB — section-title markers instead of pages, and `--section "title"` extracts one section with only the footnotes it cites. The skills (`book-note`, `ask-other-models`) now send the section's source text along when another model reviews a note, and a note is not committed before its review is done.
+> - 0.7.1: bug fixes — `lnb check note.md` with a relative path now finds the `book.json` above it; in `lnb pdf`, a lecture stamp right after a code block no longer breaks the block, and `[외부 추론 …]` containing math now becomes †.
 > - 0.7.0: `lnb check` also checks the short lecture stamps `[9강 mm:ss]` in textbook notes; give the course as `"lecture": {"course": …}` in `book.json`, or the check fails. The `book-note` skill now expands every worked example.
-> - 0.6.0: textbook notes print to PDF and exercise workbooks (`lnb pdf`; needs pandoc and Chrome, check with `lnb doctor`). The skills (lecture notes, textbook notes, review by other models) install together as a Claude Code plugin: `claude plugin install lecture-note-bench --marketplace yamf97/lecture-note-bench`.
 >
 > Update with `pipx upgrade lecture-note-bench`. All changes by version: [CHANGELOG.md](CHANGELOG.md)
 
@@ -283,7 +286,7 @@ lnb setup    # only for transcription: downloads the speech model (about 574 MB)
 - External programs are installed separately. macOS: `brew install ffmpeg whisper-cpp poppler`
 - `lnb pdf` also needs pandoc and Chrome: `brew install pandoc`, plus Google Chrome
 - Claude Code skills as a plugin (Claude Code 2.1.292+): `claude plugin install lecture-note-bench --marketplace yamf97/lecture-note-bench`, then `/reload-plugins` in an open session
-- To pin a version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.7.1`
+- To pin a version: `pipx install --force git+https://github.com/yamf97/lecture-note-bench@v0.8.0`
 - **About Whisper (transcription):** Whisper is OpenAI's speech-recognition model, released with its code under MIT. lnb runs it through [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (ggml-org, MIT), a C/C++ reimplementation installed with `brew install whisper-cpp` that needs no Python environment; `whisper-cli` is its command. It is used to make timestamped transcripts for recordings that have no captions, so quotes in a note can be checked. It runs on this computer only; nothing is uploaded. `lnb setup` downloads `ggml-large-v3-turbo-q5_0.bin` (about 574 MB), a size-reduced build of large-v3-turbo, and the Silero VAD model (about 0.9 MB). VAD is on by default: only speech is transcribed, which stops whisper from inventing text ("ah ah ah …") in quiet stretches. Turn it off with `--no-vad`.
 
 ### Quick start: one lecture
@@ -323,7 +326,7 @@ Each command has `lnb <command> --help`. Without installing, run `python3 tools/
 5. **Check** with `lnb check note.md` until it passes.
 6. **Review**: board math, translations and correctness are beyond the checker; have a different model review them and verify its points against the source.
 
-**Textbooks and slides**: convert them to md with [MinerU](https://github.com/opendatalab/MinerU) (PDF; `-b pipeline` is much faster) or [MarkItDown](https://github.com/microsoft/markitdown) (Office files). Converters drop page numbers, so run `lnb pages` on MinerU's `*_content_list.json` or on a PDF with selectable text, and register the result under `books` in `check_note.json`. Do not trust conversions blindly, and keep converted textbooks out of public repositories.
+**Textbooks and slides**: convert them to md with [MinerU](https://github.com/opendatalab/MinerU) (PDF; `-b pipeline` is much faster) or [MarkItDown](https://github.com/microsoft/markitdown) (Office files). Converters drop page numbers, so run `lnb pages` on MinerU's `*_content_list.json` or on a PDF with selectable text, and register the result under `books` in `check_note.json`. An EPUB goes to `lnb pages` directly: it gets section-title markers instead of pages, and `--section "title"` extracts one section with the footnotes it cites; without page numbers it cannot be used for page matching yet, but it serves as the source text when another model reviews a note. Do not trust conversions blindly, and keep converted textbooks out of public repositories.
 
 ### Downloading responsibly
 
