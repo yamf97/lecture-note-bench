@@ -343,7 +343,9 @@ class Doc:
                     self._list_item(li, ("- " if c.tag == "ul" else f"{i}. "), depth, in_box)
                 continue
             if c.tag in ("blockquote", "dd") and any(x.tag in ("table", "ul", "ol", "pre", "figure") for x in self._all(c)):
-                self._walk(c, depth, in_box)  # 안에 표·목록·코드·그림이 든 인용문 — 블록별로 (칸이 붙지 않게)
+                # 안에 표·목록·코드·그림이 든 인용문 — 글 조각은 묶고 블록만 따로 (칸이 붙지 않게).
+                # 상자 안처럼 다룬다: 안의 제목은 절이 아니다
+                self._mixed(c, "", "", depth, True, LI_BLOCKS | BLOCKS)
                 continue
             if c.tag in BLOCKS:
                 refs = []
@@ -357,6 +359,11 @@ class Doc:
 
     def _list_item(self, li, bullet, depth, in_box):
         """목록 항목 — 글 조각과 안의 표·그림·코드·하위 목록을 원래 순서대로. 첫 조각에 글머리."""
+        if self._mixed(li, bullet, "  ", depth, in_box):
+            self.text(bullet.rstrip())
+
+    def _mixed(self, node, first_prefix, next_prefix, depth, in_box, blocks=LI_BLOCKS):
+        """이어진 글·인라인은 한 조각으로 묶고, 블록(LI_BLOCKS·각주)에서만 끊는다. 글이 하나도 없었으면 True."""
         run, first = [], [True]
 
         def flush():
@@ -366,11 +373,11 @@ class Doc:
             refs = []
             t = self.inline(holder, refs)
             if t:
-                self.text((bullet if first[0] else "  ") + t, refs)
+                self.text((first_prefix if first[0] else next_prefix) + t, refs)
                 first[0] = False
 
-        for x in li.children:
-            if isinstance(x, Node) and (x.tag in LI_BLOCKS or is_footnotes_block(x) or is_footnote(x)):
+        for x in node.children:
+            if isinstance(x, Node) and (x.tag in blocks or is_footnotes_block(x) or is_footnote(x)):
                 flush()
                 holder = Node("#li")
                 holder.children = [x]
@@ -378,8 +385,7 @@ class Doc:
             else:
                 run.append(x)
         flush()
-        if first[0]:
-            self.text(bullet.rstrip())
+        return first[0]
 
     def _walk_section(self, sec, heading, depth, in_box):
         heading.parent.children = [y for y in heading.parent.children if y is not heading]  # 제목은 절 표시로 이미 냈다

@@ -378,3 +378,19 @@ class PostCommit61630c2(unittest.TestCase):
         texts = [e[1] for e in d.entries if e[0] == "text"]
         self.assertIn("Lead.", texts)
         self.assertIn("| Alpha | Beta |", texts)
+
+
+class PostCommitFb4741c(unittest.TestCase):
+    """커밋 뒤 검토 fb4741c — 인용문 안 제목이 절이 됨 · 섞인 글이 문단으로 쪼개짐."""
+
+    def test_quoted_heading_with_table_is_not_a_section(self):
+        d = epub.Doc("x.html", '<body><h1>Real</h1><blockquote><h2>Quoted</h2>'
+                               '<table><tr><td>A</td><td>B</td></tr></table></blockquote><p>After.</p></body>')  # 제목 기준 책
+        self.assertEqual([s.path for s in epub.Book([d]).sections], [("Real",)])
+        self.assertIn(("text", "**Quoted**", []), d.entries)
+
+    def test_inline_run_before_table_stays_one_paragraph(self):
+        d = epub.Doc("x.html", '<body><blockquote>Use <em>not</em> this.<table><tr><td>A</td><td>B</td></tr></table>'
+                               '</blockquote></body>')
+        texts = [e[1] for e in d.entries if e[0] == "text"]
+        self.assertEqual(texts, ["Use not this.", "| A | B |"])
