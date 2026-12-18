@@ -360,3 +360,21 @@ class Round10(unittest.TestCase):
         self.assertEqual(warn, [])
         self.assertIn("[^1]: Figure note.", text)
         self.assertEqual(text.count("Figure note."), 1)
+
+
+class PostCommit61630c2(unittest.TestCase):
+    """커밋 뒤 검토 61630c2 — figure 안 <p> 설명 · 인용문 안 표."""
+
+    def test_figure_paragraph_description_kept(self):
+        d = epub.Doc("x.html", '<body><figure><img src="x.png"/><p>Figure 1. Essential caption.'
+                               '<a epub:type="noteref" href="#fp">1</a></p></figure>'
+                               '<aside epub:type="footnote" id="fp"><p>Fig note.</p></aside></body>')
+        self.assertEqual(d.entries[0][1], "[그림 x.png] Figure 1. Essential caption.\x00x.html#fp\x00")
+        self.assertEqual(d.entries[0][2], [("x.html", "fp")])
+
+    def test_table_inside_blockquote_keeps_cells(self):
+        d = epub.Doc("x.html", '<body><blockquote><p>Lead.</p><table><tr><td>Alpha</td><td>Beta</td></tr></table>'
+                               '</blockquote></body>')
+        texts = [e[1] for e in d.entries if e[0] == "text"]
+        self.assertIn("Lead.", texts)
+        self.assertIn("| Alpha | Beta |", texts)

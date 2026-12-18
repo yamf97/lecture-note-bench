@@ -332,9 +332,8 @@ class Doc:
                 for g in self._all(c):  # 그림 안의 각주 정의 — 설명 글에 섞이지 않게 먼저 거둔다
                     if is_footnote(g):
                         self.footnote(g)
-                imgs = [x.attrs.get("src", "") for x in self._all(c) if x.tag == "img"]
-                cap = " ".join(self.inline(x, refs) for x in self._all(c) if x.tag in ("figcaption", "h6", "h5"))
-                self.text(" ".join(f"[그림 {s}]" for s in imgs) + (" " + cap if cap else ""), refs)
+                # 그림 전체를 한 줄로 — 이미지 자리표시 + figcaption·h5·h6·<p>·<div> 어디에 둔 설명이든
+                self.text(re.sub(r"\s*\n\s*", " ", self.inline(c, refs)), refs)
                 continue
             if c.tag == "pre":
                 self.text("```\n" + self.inline_plain(c).strip("\n") + "\n```")
@@ -342,6 +341,9 @@ class Doc:
             if c.tag in ("ul", "ol"):
                 for i, li in enumerate((x for x in c.elements() if x.tag == "li"), 1):
                     self._list_item(li, ("- " if c.tag == "ul" else f"{i}. "), depth, in_box)
+                continue
+            if c.tag in ("blockquote", "dd") and any(x.tag in ("table", "ul", "ol", "pre", "figure") for x in self._all(c)):
+                self._walk(c, depth, in_box)  # 안에 표·목록·코드·그림이 든 인용문 — 블록별로 (칸이 붙지 않게)
                 continue
             if c.tag in BLOCKS:
                 refs = []
